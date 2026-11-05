@@ -1,6 +1,6 @@
 {
   "name": "acausal",
-  "version": "4.0.0-alpha.1",
+  "version": "4.0.0-alpha.2",
   "description": "Rust-backed seeded generation, weighted choices, Markov models, and finite conditioning",
   "type": "module",
   "license": "Apache-2.0",
