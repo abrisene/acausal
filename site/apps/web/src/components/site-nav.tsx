@@ -1,5 +1,6 @@
 import { Link, useLocation } from "@tanstack/react-router"
 import { cn } from "@workspace/ui/lib/utils"
+import { ThemePicker } from "@workspace/ui/components/theme-picker"
 
 const SECTIONS = [
   { to: "/start", label: "start", segment: "/start" },
@@ -40,13 +41,16 @@ export function SiteNav() {
         )
       })}
 
-      <div className="ml-auto hidden items-center gap-1 text-xs sm:flex">
-        <a href="https://tessera.nightwork.dev" className={cn(linkBase, "text-muted-foreground")}>
+      <div className="ml-auto flex items-center gap-2 text-xs">
+        <a
+          href="https://tessera.nightwork.dev"
+          className={cn(linkBase, "hidden text-muted-foreground sm:inline-block")}
+        >
           tessera
         </a>
         <a
           href="https://pin-derive.nightwork.dev"
-          className={cn(linkBase, "text-muted-foreground")}
+          className={cn(linkBase, "hidden text-muted-foreground sm:inline-block")}
         >
           pin-derive
         </a>
@@ -54,10 +58,11 @@ export function SiteNav() {
           href="https://github.com/nightwork-dev/acausal"
           target="_blank"
           rel="noreferrer"
-          className={cn(linkBase, "text-muted-foreground")}
+          className={cn(linkBase, "hidden text-muted-foreground sm:inline-block")}
         >
           github
         </a>
+        <ThemePicker variant="compact" />
       </div>
     </header>
   )

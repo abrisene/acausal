@@ -1,0 +1,18 @@
+/* The site's web fonts load from Google Fonts with display=optional (__root.tsx),
+   so a font that arrives late is never swapped in and never moves text. This
+   local face is sized to DM Sans's metrics (advance widths of running text,
+   ascent and descent), so text set in the fallback takes DM Sans's space.
+   Voices that set their own
+   --font-sans replace this stack, as they replace the default. */
+@font-face {
+  font-family: "DM Sans Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+  size-adjust: 104.69%;
+  ascent-override: 94.75%;
+  descent-override: 29.61%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --font-sans: "DM Sans", "DM Sans Fallback", system-ui, sans-serif;
+}

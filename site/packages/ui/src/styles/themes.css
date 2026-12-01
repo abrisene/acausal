@@ -1,0 +1,1819 @@
+/*
+ * Theme variants for the material language design system.
+ *
+ * These override the :root custom properties from @workspace/ui/globals.css.
+ * The UI package defines the token SLOTS (via var()). This file fills them.
+ *
+ * Each theme is a thermal envelope — all surfaces, text, signals, and seams
+ * share a consistent physical temperature.
+ *
+ * Two orthogonal axes:
+ *   - ENVELOPE: which `.theme-*` class (amber, copper, midnight, …).
+ *   - MODE: `.dark` (default) or `.light`, a marker class on <html>.
+ *
+ * The `.theme-*` block below holds each envelope's DARK tokens. Its LIGHT
+ * counterpart lives in a `.theme-*.light` block near the bottom of this file
+ * and overrides the surface stack while keeping the envelope's temperature.
+ * Light mode inverts the surface stack but keeps the density (Design Principle
+ * #2): only surfaces/ink/signal-contrast change — spacing, monospace, tabular
+ * numerals and the instrument feel are identical. `.light` also removes `.dark`
+ * so `dark:` Tailwind variants correctly turn off.
+ *
+ * Usage: apply a theme class on <html> alongside "dark" or "light".
+ *   <html class="dark theme-amber">    -- canonical dark amber
+ *   <html class="light theme-amber">   -- light amber
+ *   <html class="dark theme-midnight"> -- cool variant
+ */
+
+/* ─── Amber (canonical) ─────────────────────────────────────────────────────
+ * Precision instrument in a dark room.
+ * Warm near-black, amber signal, cream text, purple-shifted seams.
+ */
+.theme-amber {
+  --color-background: #0d0b0f;
+  --color-foreground: #e8e0d6;
+  --color-card: #151216;
+  --color-card-foreground: #e8e0d6;
+  --color-popover: #151216;
+  --color-popover-foreground: #e8e0d6;
+  --color-primary: #d4a853;
+  --color-primary-foreground: #0d0b0f;
+  --color-secondary: #1e1a20;
+  --color-secondary-foreground: #e8e0d6;
+  --color-muted: #1a1620;
+  --color-muted-foreground: #a19a8e;
+  --color-faint-foreground: #6f6a63;
+  --color-accent: #1e1a20;
+  --color-accent-foreground: #e8e0d6;
+  --color-destructive: #ef5255;
+  --color-destructive-foreground: #1d1811;
+  --color-success: #4cb782;
+  --color-success-foreground: #0d0b0f;
+  --color-warning: #e09143;
+  --color-warning-foreground: #0d0b0f;
+  --color-info: #5b9dc4;
+  --color-info-foreground: #0d0b0f;
+  --color-border: #2a2530;
+  --color-input: #615c68;
+  --color-ring: #d4a853;
+  --color-sidebar: #121014;
+  --color-sidebar-foreground: #e8e0d6;
+  --color-sidebar-primary: #d4a853;
+  --color-sidebar-primary-foreground: #0d0b0f;
+  --color-sidebar-border: #2a2530;
+  --color-sidebar-accent: #1e1a20;
+  --color-sidebar-accent-foreground: #e8e0d6;
+  --color-sidebar-ring: #d4a853;
+  --grain-opacity: 0.025;
+  --display-bg: #281a08;
+  --display-text: #ffb84d;
+  --display-ghost: rgba(255, 184, 77, 0.08);
+  --display-glow: rgba(255, 184, 77, 0.4);
+}
+
+/* ─── Copper ─────────────────────────────────────────────────────────────────
+ * Oxidized metal. Warmer than amber, signal shifted toward red-orange.
+ * The patina palette. Aged brass under workshop light.
+ */
+.theme-copper {
+  --color-background: #0f0b0d;
+  --color-foreground: #e8ddd2;
+  --color-card: #161012;
+  --color-card-foreground: #e8ddd2;
+  --color-popover: #161012;
+  --color-popover-foreground: #e8ddd2;
+  --color-primary: #c67a4b;
+  --color-primary-foreground: #0f0b0d;
+  --color-secondary: #201a1c;
+  --color-secondary-foreground: #e8ddd2;
+  --color-muted: #1c1618;
+  --color-muted-foreground: #a6988d;
+  --color-faint-foreground: #706660;
+  --color-accent: #201a1c;
+  --color-accent-foreground: #e8ddd2;
+  --color-destructive: #ee5154;
+  --color-destructive-foreground: #1f170f;
+  --color-success: #4ab077;
+  --color-success-foreground: #0f0b0d;
+  --color-warning: #e08a3c;
+  --color-warning-foreground: #0f0b0d;
+  --color-info: #5b96be;
+  --color-info-foreground: #0f0b0d;
+  --color-border: #2c2428;
+  --color-input: #655c60;
+  --color-ring: #c67a4b;
+  --color-sidebar: #120e10;
+  --color-sidebar-foreground: #e8ddd2;
+  --color-sidebar-primary: #c67a4b;
+  --color-sidebar-primary-foreground: #0f0b0d;
+  --color-sidebar-border: #2c2428;
+  --color-sidebar-accent: #201a1c;
+  --color-sidebar-accent-foreground: #e8ddd2;
+  --color-sidebar-ring: #c67a4b;
+  --grain-opacity: 0.025;
+  --display-bg: #2a1408;
+  --display-text: #ff8f5c;
+  --display-ghost: rgba(255, 143, 92, 0.08);
+  --display-glow: rgba(255, 143, 92, 0.4);
+}
+
+/* ─── Midnight ───────────────────────────────────────────────────────────────
+ * Cool instrument panel. Blue-shifted surfaces, teal signal, silver text.
+ * The submarine control room.
+ */
+.theme-midnight {
+  --color-background: #0a0d12;
+  --color-foreground: #d6dce4;
+  --color-card: #0f1318;
+  --color-card-foreground: #d6dce4;
+  --color-popover: #0f1318;
+  --color-popover-foreground: #d6dce4;
+  --color-primary: #5ba8c4;
+  --color-primary-foreground: #0a0d12;
+  --color-secondary: #181e26;
+  --color-secondary-foreground: #d6dce4;
+  --color-muted: #141a22;
+  --color-muted-foreground: #919da8;
+  --color-faint-foreground: #626b74;
+  --color-accent: #181e26;
+  --color-accent-foreground: #d6dce4;
+  --color-destructive: #ef5255;
+  --color-destructive-foreground: #15191f;
+  --color-success: #46b88c;
+  --color-success-foreground: #0a0d12;
+  --color-warning: #d9a144;
+  --color-warning-foreground: #0a0d12;
+  --color-info: #6bb0d8;
+  --color-info-foreground: #0a0d12;
+  --color-border: #1e2430;
+  --color-input: #575f6d;
+  --color-ring: #5ba8c4;
+  --color-sidebar: #080b0f;
+  --color-sidebar-foreground: #d6dce4;
+  --color-sidebar-primary: #5ba8c4;
+  --color-sidebar-primary-foreground: #0a0d12;
+  --color-sidebar-border: #1e2430;
+  --color-sidebar-accent: #181e26;
+  --color-sidebar-accent-foreground: #d6dce4;
+  --color-sidebar-ring: #5ba8c4;
+  --grain-opacity: 0.022;
+  --display-bg: #0a1f28;
+  --display-text: #7fd4ec;
+  --display-ghost: rgba(127, 212, 236, 0.08);
+  --display-glow: rgba(127, 212, 236, 0.4);
+}
+
+/* ─── Rose Gold ──────────────────────────────────────────────────────────────
+ * Warm but shifted toward pink. Soft metallic pink-gold signal.
+ * Luxury instrument. Expensive, not military.
+ */
+.theme-rose-gold {
+  --color-background: #0e0b10;
+  --color-foreground: #e4ddd6;
+  --color-card: #151118;
+  --color-card-foreground: #e4ddd6;
+  --color-popover: #151118;
+  --color-popover-foreground: #e4ddd6;
+  --color-primary: #c4887a;
+  --color-primary-foreground: #0e0b10;
+  --color-secondary: #201a22;
+  --color-secondary-foreground: #e4ddd6;
+  --color-muted: #1c161e;
+  --color-muted-foreground: #a49899;
+  --color-faint-foreground: #706769;
+  --color-accent: #201a22;
+  --color-accent-foreground: #e4ddd6;
+  --color-destructive: #ef5255;
+  --color-destructive-foreground: #1d1813;
+  --color-success: #4cb782;
+  --color-success-foreground: #0e0b10;
+  --color-warning: #dd9a40;
+  --color-warning-foreground: #0e0b10;
+  --color-info: #5b9dc4;
+  --color-info-foreground: #0e0b10;
+  --color-border: #2a2432;
+  --color-input: #625b6b;
+  --color-ring: #c4887a;
+  --color-sidebar: #0c0a0e;
+  --color-sidebar-foreground: #e4ddd6;
+  --color-sidebar-primary: #c4887a;
+  --color-sidebar-primary-foreground: #0e0b10;
+  --color-sidebar-border: #2a2432;
+  --color-sidebar-accent: #201a22;
+  --color-sidebar-accent-foreground: #e4ddd6;
+  --color-sidebar-ring: #c4887a;
+  --grain-opacity: 0.025;
+  --display-bg: #2a1418;
+  --display-text: #ffa898;
+  --display-ghost: rgba(255, 168, 152, 0.08);
+  --display-glow: rgba(255, 168, 152, 0.4);
+}
+
+/* ─── Jade ───────────────────────────────────────────────────────────────────
+ * Cool surfaces with a warm green signal.
+ * The plant in the server room. Organic signal, inorganic surface.
+ */
+.theme-jade {
+  --color-background: #0b0c10;
+  --color-foreground: #d8ddd8;
+  --color-card: #101316;
+  --color-card-foreground: #d8ddd8;
+  --color-popover: #101316;
+  --color-popover-foreground: #d8ddd8;
+  --color-primary: #53b88a;
+  --color-primary-foreground: #0b0c10;
+  --color-secondary: #182020;
+  --color-secondary-foreground: #d8ddd8;
+  --color-muted: #141a1a;
+  --color-muted-foreground: #89a092;
+  --color-faint-foreground: #5e6e66;
+  --color-accent: #182020;
+  --color-accent-foreground: #d8ddd8;
+  --color-destructive: #ef5255;
+  --color-destructive-foreground: #161916;
+  /* success ≠ primary here: brighter and cooler than the jade signal */
+  --color-success: #43c184;
+  --color-success-foreground: #0b0c10;
+  --color-warning: #dfa040;
+  --color-warning-foreground: #0b0c10;
+  --color-info: #5b9dc4;
+  --color-info-foreground: #0b0c10;
+  --color-border: #222a2a;
+  --color-input: #576060;
+  --color-ring: #53b88a;
+  --color-sidebar: #090a0e;
+  --color-sidebar-foreground: #d8ddd8;
+  --color-sidebar-primary: #53b88a;
+  --color-sidebar-primary-foreground: #0b0c10;
+  --color-sidebar-border: #222a2a;
+  --color-sidebar-accent: #182020;
+  --color-sidebar-accent-foreground: #d8ddd8;
+  --color-sidebar-ring: #53b88a;
+  --grain-opacity: 0.022;
+  --display-bg: #0a2418;
+  --display-text: #5cffa8;
+  --display-ghost: rgba(92, 255, 168, 0.08);
+  --display-glow: rgba(92, 255, 168, 0.4);
+}
+
+/* ─── Bone ───────────────────────────────────────────────────────────────────
+ * Warm surfaces pushed toward brown. Very low signal chroma.
+ * Aged paper, old instruments, museum lighting. Quietest variant.
+ */
+.theme-bone {
+  --color-background: #0f0d0b;
+  --color-foreground: #e8e0d0;
+  --color-card: #161410;
+  --color-card-foreground: #e8e0d0;
+  --color-popover: #161410;
+  --color-popover-foreground: #e8e0d0;
+  --color-primary: #a89878;
+  --color-primary-foreground: #0f0d0b;
+  --color-secondary: #201e1a;
+  --color-secondary-foreground: #e8e0d0;
+  --color-muted: #1a1816;
+  --color-muted-foreground: #a29c88;
+  --color-faint-foreground: #6f6a5c;
+  --color-accent: #201e1a;
+  --color-accent-foreground: #e8e0d0;
+  --color-destructive: #f15357;
+  --color-destructive-foreground: #1e180d;
+  /* Bone is the quiet theme — status colors drop chroma to match */
+  --color-success: #6fae88;
+  --color-success-foreground: #0f0d0b;
+  --color-warning: #cf9a4a;
+  --color-warning-foreground: #0f0d0b;
+  --color-info: #7f9cb0;
+  --color-info-foreground: #0f0d0b;
+  --color-border: #2a2822;
+  --color-input: #615f58;
+  --color-ring: #a89878;
+  --color-sidebar: #0d0c0a;
+  --color-sidebar-foreground: #e8e0d0;
+  --color-sidebar-primary: #a89878;
+  --color-sidebar-primary-foreground: #0f0d0b;
+  --color-sidebar-border: #2a2822;
+  --color-sidebar-accent: #201e1a;
+  --color-sidebar-accent-foreground: #e8e0d0;
+  --color-sidebar-ring: #a89878;
+  --grain-opacity: 0.028;
+  --display-bg: #201c14;
+  --display-text: #e8dcc0;
+  --display-ghost: rgba(232, 220, 192, 0.08);
+  --display-glow: rgba(232, 220, 192, 0.4);
+}
+
+/* ─── Ultraviolet ────────────────────────────────────────────────────────────
+ * Purple corridor taken to its logical extreme.
+ * Surfaces lean violet. Signal stays amber. Neon in fog.
+ */
+.theme-ultraviolet {
+  --color-background: #0e0a12;
+  --color-foreground: #e2dade;
+  --color-card: #141018;
+  --color-card-foreground: #e2dade;
+  --color-popover: #141018;
+  --color-popover-foreground: #e2dade;
+  --color-primary: #d4aa48;
+  --color-primary-foreground: #0e0a12;
+  --color-secondary: #201a28;
+  --color-secondary-foreground: #e2dade;
+  --color-muted: #1a1420;
+  --color-muted-foreground: #a397a5;
+  --color-faint-foreground: #706773;
+  --color-accent: #201a28;
+  --color-accent-foreground: #e2dade;
+  --color-destructive: #ee5154;
+  --color-destructive-foreground: #1d171a;
+  --color-success: #4cb782;
+  --color-success-foreground: #0e0a12;
+  --color-warning: #e09a3c;
+  --color-warning-foreground: #0e0a12;
+  --color-info: #6b9fd4;
+  --color-info-foreground: #0e0a12;
+  --color-border: #2e2436;
+  --color-input: #655a6e;
+  --color-ring: #d4aa48;
+  --color-sidebar: #0c0810;
+  --color-sidebar-foreground: #e2dade;
+  --color-sidebar-primary: #d4aa48;
+  --color-sidebar-primary-foreground: #0e0a12;
+  --color-sidebar-border: #2e2436;
+  --color-sidebar-accent: #201a28;
+  --color-sidebar-accent-foreground: #e2dade;
+  --color-sidebar-ring: #d4aa48;
+  --grain-opacity: 0.028;
+  --display-bg: #241428;
+  --display-text: #ffcf5c;
+  --display-ghost: rgba(255, 207, 92, 0.08);
+  --display-glow: rgba(255, 207, 92, 0.4);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * LIGHT MODE — per-envelope surface inversions.
+ *
+ * Each block overrides ONLY the surface stack + signal-contrast for its
+ * envelope; everything not listed (display/CRT phosphor tokens especially — a
+ * lit instrument screen stays dark in any room) inherits from the dark block on
+ * the same element (`<html class="theme-x light">` carries both classes).
+ *
+ * The recipe, held constant across all 7 envelopes:
+ *   - Surface ladder inverts: near-black → paper (background), with cards/
+ *     popovers a step lighter (raised, near-white) and secondary/accent/muted a
+ *     step darker (filled chips) — mirroring the dark ladder's elevation logic.
+ *   - Paper keeps the envelope's temperature (amber→warm cream, midnight→cool
+ *     paper, jade→faint green-white, ultraviolet→lavender, …).
+ *   - Ink (foreground) flips light-on-dark → dark-on-light, tinted to match.
+ *   - Signal (primary/ring) stays the envelope's hue but DARKENS/saturates so it
+ *     clears WCAG contrast as text/fill on paper (a signal that pops on near-
+ *     black fails on cream). destructive/success/warning/info likewise re-tuned.
+ *   - Charts darken to a legible-on-light ramp. Grain drops slightly (dark
+ *     grains read louder on light).
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+.light {
+  color-scheme: light;
+}
+
+/* ─── Amber · light ─── warm cream paper, deep amber signal */
+.theme-amber.light {
+  --color-background: #f0e9db;
+  --color-foreground: #221e16;
+  --color-card: #faf6ec;
+  --color-card-foreground: #221e16;
+  --color-popover: #faf6ec;
+  --color-popover-foreground: #221e16;
+  --color-primary: #8a5f0f;
+  --color-primary-text: #7d560c;
+  --color-primary-foreground: #faf6ec;
+  --color-secondary: #e6ddca;
+  --color-secondary-foreground: #221e16;
+  --color-muted: #ebe3d2;
+  --color-muted-foreground: #534c3d;
+  --color-faint-foreground: #817a6b;
+  --color-accent: #e6ddca;
+  --color-accent-foreground: #221e16;
+  --color-destructive: #c22d38;
+  --color-destructive-foreground: #faf6ec;
+  --color-success: #00613a;
+  --color-success-foreground: #faf6ec;
+  --color-warning: #734802;
+  --color-warning-foreground: #faf6ec;
+  --color-info: #2f6f97;
+  --color-info-foreground: #faf6ec;
+  --color-border: #d8cdb4;
+  --color-input: #90856e;
+  --color-ring: #8a5f0f;
+  --color-sidebar: #ede6d6;
+  --color-sidebar-foreground: #221e16;
+  --color-sidebar-primary: #8a5f0f;
+  --color-sidebar-primary-foreground: #faf6ec;
+  --color-sidebar-border: #d8cdb4;
+  --color-sidebar-accent: #e6ddca;
+  --color-sidebar-accent-foreground: #221e16;
+  --color-sidebar-ring: #8a5f0f;
+  --grain-opacity: 0.02;
+}
+
+/* ─── Copper · light ─── warm patina paper, red-orange signal */
+.theme-copper.light {
+  --color-background: #f1e8e1;
+  --color-foreground: #241c17;
+  --color-card: #fbf4ef;
+  --color-card-foreground: #241c17;
+  --color-popover: #fbf4ef;
+  --color-popover-foreground: #241c17;
+  --color-primary: #9c4d26;
+  --color-primary-foreground: #fbf4ef;
+  --color-secondary: #e8dbd1;
+  --color-secondary-foreground: #241c17;
+  --color-muted: #ece1d9;
+  --color-muted-foreground: #574a43;
+  --color-faint-foreground: #837770;
+  --color-accent: #e8dbd1;
+  --color-accent-foreground: #241c17;
+  --color-destructive: #c12c37;
+  --color-destructive-foreground: #fbf4ef;
+  --color-success: #05603a;
+  --color-success-foreground: #fbf4ef;
+  --color-warning: #7c4401;
+  --color-warning-foreground: #fbf4ef;
+  --color-info: #2f6a94;
+  --color-info-foreground: #fbf4ef;
+  --color-border: #dbccc2;
+  --color-input: #91837a;
+  --color-ring: #9c4d26;
+  --color-sidebar: #eee4dc;
+  --color-sidebar-foreground: #241c17;
+  --color-sidebar-primary: #9c4d26;
+  --color-sidebar-primary-foreground: #fbf4ef;
+  --color-sidebar-border: #dbccc2;
+  --color-sidebar-accent: #e8dbd1;
+  --color-sidebar-accent-foreground: #241c17;
+  --color-sidebar-ring: #9c4d26;
+  --grain-opacity: 0.02;
+}
+
+/* ─── Midnight · light ─── cool blue-grey paper, deep teal signal */
+.theme-midnight.light {
+  --color-background: #e7ecf2;
+  --color-foreground: #161c24;
+  --color-card: #f5f8fc;
+  --color-card-foreground: #161c24;
+  --color-popover: #f5f8fc;
+  --color-popover-foreground: #161c24;
+  --color-primary: #1a657f;
+  --color-primary-foreground: #f5f8fc;
+  --color-secondary: #dbe3ec;
+  --color-secondary-foreground: #161c24;
+  --color-muted: #e0e7ef;
+  --color-muted-foreground: #464f5a;
+  --color-faint-foreground: #737b85;
+  --color-accent: #dbe3ec;
+  --color-accent-foreground: #161c24;
+  --color-destructive: #c32e39;
+  --color-destructive-foreground: #f5f8fc;
+  --color-success: #006044;
+  --color-success-foreground: #f5f8fc;
+  --color-warning: #724b00;
+  --color-warning-foreground: #f5f8fc;
+  --color-info: #2f6f97;
+  --color-info-foreground: #f5f8fc;
+  --color-border: #c8d2de;
+  --color-input: #7f8893;
+  --color-ring: #1a657f;
+  --color-sidebar: #e2e8f0;
+  --color-sidebar-foreground: #161c24;
+  --color-sidebar-primary: #1a657f;
+  --color-sidebar-primary-foreground: #f5f8fc;
+  --color-sidebar-border: #c8d2de;
+  --color-sidebar-accent: #dbe3ec;
+  --color-sidebar-accent-foreground: #161c24;
+  --color-sidebar-ring: #1a657f;
+  --grain-opacity: 0.018;
+}
+
+/* ─── Rose Gold · light ─── soft pink paper, muted rose signal */
+.theme-rose-gold.light {
+  --color-background: #f3e9ec;
+  --color-foreground: #241a1e;
+  --color-card: #fcf4f6;
+  --color-card-foreground: #241a1e;
+  --color-popover: #fcf4f6;
+  --color-popover-foreground: #241a1e;
+  --color-primary: #9c4f43;
+  --color-primary-foreground: #fcf4f6;
+  --color-secondary: #ebdbe0;
+  --color-secondary-foreground: #241a1e;
+  --color-muted: #eee1e5;
+  --color-muted-foreground: #594a50;
+  --color-faint-foreground: #85777c;
+  --color-accent: #ebdbe0;
+  --color-accent-foreground: #241a1e;
+  --color-destructive: #c22d38;
+  --color-destructive-foreground: #fcf4f6;
+  --color-success: #00613a;
+  --color-success-foreground: #fcf4f6;
+  --color-warning: #794601;
+  --color-warning-foreground: #fcf4f6;
+  --color-info: #2f6a94;
+  --color-info-foreground: #fcf4f6;
+  --color-border: #dccbd1;
+  --color-input: #938389;
+  --color-ring: #9c4f43;
+  --color-sidebar: #efe4e8;
+  --color-sidebar-foreground: #241a1e;
+  --color-sidebar-primary: #9c4f43;
+  --color-sidebar-primary-foreground: #fcf4f6;
+  --color-sidebar-border: #dccbd1;
+  --color-sidebar-accent: #ebdbe0;
+  --color-sidebar-accent-foreground: #241a1e;
+  --color-sidebar-ring: #9c4f43;
+  --grain-opacity: 0.02;
+}
+
+/* ─── Jade · light ─── faint green-white paper, deep green signal */
+.theme-jade.light {
+  --color-background: #e8efe9;
+  --color-foreground: #16211a;
+  --color-card: #f4faf6;
+  --color-card-foreground: #16211a;
+  --color-popover: #f4faf6;
+  --color-popover-foreground: #16211a;
+  --color-primary: #177249;
+  --color-primary-foreground: #f4faf6;
+  --color-secondary: #dbe6de;
+  --color-secondary-foreground: #16211a;
+  --color-muted: #e0e9e3;
+  --color-muted-foreground: #455248;
+  --color-faint-foreground: #737e75;
+  --color-accent: #dbe6de;
+  --color-accent-foreground: #16211a;
+  --color-destructive: #c42f39;
+  --color-destructive-foreground: #f4faf6;
+  /* success ≠ primary here: brighter/cooler than the jade signal, as in dark */
+  --color-success: #06613d;
+  --color-success-foreground: #f4faf6;
+  --color-warning: #724b00;
+  --color-warning-foreground: #f4faf6;
+  --color-info: #2f6f97;
+  --color-info-foreground: #f4faf6;
+  --color-border: #c8d6cc;
+  --color-input: #7f8c83;
+  --color-ring: #177249;
+  --color-sidebar: #e2ece5;
+  --color-sidebar-foreground: #16211a;
+  --color-sidebar-primary: #177249;
+  --color-sidebar-primary-foreground: #f4faf6;
+  --color-sidebar-border: #c8d6cc;
+  --color-sidebar-accent: #dbe6de;
+  --color-sidebar-accent-foreground: #16211a;
+  --color-sidebar-ring: #177249;
+  --grain-opacity: 0.018;
+}
+
+/* ─── Bone · light ─── aged-paper cream, quiet taupe signal (low chroma) */
+.theme-bone.light {
+  --color-background: #f1ede3;
+  --color-foreground: #201d16;
+  --color-card: #faf7ef;
+  --color-card-foreground: #201d16;
+  --color-popover: #faf7ef;
+  --color-popover-foreground: #201d16;
+  --color-primary: #675b42;
+  --color-primary-foreground: #faf7ef;
+  --color-secondary: #e7e1d4;
+  --color-secondary-foreground: #201d16;
+  --color-muted: #ebe6db;
+  --color-muted-foreground: #544f41;
+  --color-faint-foreground: #807b6e;
+  --color-accent: #e7e1d4;
+  --color-accent-foreground: #201d16;
+  /* Bone is the quiet theme — status colors drop chroma to match */
+  --color-destructive: #b53b3f;
+  --color-destructive-foreground: #faf7ef;
+  --color-success: #1c5d3e;
+  --color-success-foreground: #faf7ef;
+  --color-warning: #6b4d00;
+  --color-warning-foreground: #faf7ef;
+  --color-info: #566f80;
+  --color-info-foreground: #faf7ef;
+  --color-border: #d8d1c2;
+  --color-input: #8f887b;
+  --color-ring: #675b42;
+  --color-sidebar: #ede9df;
+  --color-sidebar-foreground: #201d16;
+  --color-sidebar-primary: #675b42;
+  --color-sidebar-primary-foreground: #faf7ef;
+  --color-sidebar-border: #d8d1c2;
+  --color-sidebar-accent: #e7e1d4;
+  --color-sidebar-accent-foreground: #201d16;
+  --color-sidebar-ring: #675b42;
+  --grain-opacity: 0.022;
+}
+
+/* ─── Ultraviolet · light ─── lavender paper, amber signal held loud */
+.theme-ultraviolet.light {
+  --color-background: #ece7f3;
+  --color-foreground: #1e1826;
+  --color-card: #f7f3fc;
+  --color-card-foreground: #1e1826;
+  --color-popover: #f7f3fc;
+  --color-popover-foreground: #1e1826;
+  --color-primary: #7f5c10;
+  --color-primary-foreground: #f7f3fc;
+  --color-secondary: #e2dbee;
+  --color-secondary-foreground: #1e1826;
+  --color-muted: #e7e1f0;
+  --color-muted-foreground: #51495c;
+  --color-faint-foreground: #7d7687;
+  --color-accent: #e2dbee;
+  --color-accent-foreground: #1e1826;
+  --color-destructive: #c12c37;
+  --color-destructive-foreground: #f7f3fc;
+  --color-success: #045f39;
+  --color-success-foreground: #f7f3fc;
+  --color-warning: #734802;
+  --color-warning-foreground: #f7f3fc;
+  --color-info: #3a55a0;
+  --color-info-foreground: #f7f3fc;
+  --color-border: #d2cae0;
+  --color-input: #8a8297;
+  --color-ring: #7f5c10;
+  --color-sidebar: #e7e1f0;
+  --color-sidebar-foreground: #1e1826;
+  --color-sidebar-primary: #7f5c10;
+  --color-sidebar-primary-foreground: #f7f3fc;
+  --color-sidebar-border: #d2cae0;
+  --color-sidebar-accent: #e2dbee;
+  --color-sidebar-accent-foreground: #1e1826;
+  --color-sidebar-ring: #7f5c10;
+  --grain-opacity: 0.022;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * VOICE SCHEMES — the color palettes native to each voice.
+ *
+ * The seven envelopes above are thermal retunings of one instrument. The six
+ * palettes below were born as the color half of a full-register VOICE
+ * (Contour, Riso, Strip Bay, Draft, Temper, Perimeter) and stand alone as
+ * schemes: pick one without its voice and you get the palette on the
+ * default instrument. The voice classes (voice-*) carry typography,
+ * geometry, texture, and material overrides — see VOICE STRUCTURE at the
+ * bottom. Schemes and voices select independently: any theme-* × any
+ * voice-*. Pair a palette with its native voice for the intended thing.
+ *
+ * Paper-native palettes (Contour, Riso, Draft) read best in light mode and
+ * dark-native palettes (Strip Bay, Temper, Perimeter) the reverse — but
+ * mode is the user's axis alone; nothing selects it for them. The
+ * non-native-mode token sets live in VOICE MODE INVERSIONS below.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ─── Contour ───────────────────────────────────────────────────────────────
+ * The USGS survey quad. Serif map typography: italic for named things,
+ * tabular for measured things. Surfaces are terrain — cream linen paper,
+ * corners gone soft and organic. Map semantics for status: woodland green,
+ * contour brown, water blue. Signal is revision red (roads, surveys).
+ * Paper-native. */
+.theme-contour {
+  color-scheme: light;
+
+  --color-background: #f3edda;
+  --color-foreground: #3d3427;
+  --color-card: #faf5e6;
+  --color-card-foreground: #3d3427;
+  --color-popover: #faf5e6;
+  --color-popover-foreground: #3d3427;
+  --color-primary: #a83c32;
+  --color-primary-foreground: #faf5e6;
+  --color-secondary: #e8dfc4;
+  --color-secondary-foreground: #3d3427;
+  --color-muted: #eae2c9;
+  --color-muted-foreground: #645a46;
+  --color-faint-foreground: #837a66;
+  --color-info-text: #48708c;
+  --color-primary-text: var(--color-primary);
+  --color-accent: #e8dfc4;
+  --color-accent-foreground: #3d3427;
+  --color-destructive: #b23c30;
+  --color-destructive-foreground: #faf5e6;
+  --color-success: #375927;
+  --color-success-foreground: #faf5e6;
+  --color-warning: #754619;
+  --color-warning-foreground: #faf5e6;
+  --color-info: #4a7a9c;
+  --color-info-foreground: #faf5e6;
+  --color-border: #d3c7a3;
+  --color-input: #948866;
+  --color-ring: #a83c32;
+  --color-sidebar: #ece5cd;
+  --color-sidebar-foreground: #3d3427;
+  --color-sidebar-primary: #a83c32;
+  --color-sidebar-primary-foreground: #faf5e6;
+  --color-sidebar-border: #d3c7a3;
+  --color-sidebar-accent: #e8dfc4;
+  --color-sidebar-accent-foreground: #3d3427;
+  --color-sidebar-ring: #a83c32;
+
+  --display-bg: #241c10;
+  --display-text: #e0b45c;
+  --display-ghost: rgba(224, 180, 92, 0.08);
+  --display-glow: rgba(224, 180, 92, 0.4);
+}
+
+/* Linen weave instead of grain: fine crosshatch, two directions */
+html.voice-contour body::before {
+  opacity: 1;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(61, 52, 39, 0.016) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(61, 52, 39, 0.016) 0 1px, transparent 1px 3px);
+  background-size: auto;
+}
+
+/* Map convention: named things are italic serif */
+.voice-contour h1,
+.voice-contour h2,
+.voice-contour h3 {
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* ─── Riso ──────────────────────────────────────────────────────────────────
+ * The two-drum print. Only two soy inks exist — fluorescent pink and riso
+ * blue; the third color is their overlap. State is encoded in REGISTRATION:
+ * at rest everything is one pass; hover is the plate slipping (the element
+ * splits into its separations). No smooth gradients — tints are ordered
+ * dither. Typewriter data, black grotesk headlines. Paper-native. */
+.theme-riso {
+  color-scheme: light;
+
+  --color-background: #f6f1e7;
+  --color-foreground: #24211d;
+  --color-card: #fdfaf2;
+  --color-card-foreground: #24211d;
+  --color-popover: #fdfaf2;
+  --color-popover-foreground: #24211d;
+  --color-primary: #ff48b0;
+  /* The pink is a FILL (button, tag). As text on paper it is 2.7:1, so text uses the deeper pink. */
+  --color-primary-text: #d2058a;
+  --color-primary-foreground: #1e1b18;
+  --color-secondary: #e9e1d0;
+  --color-secondary-foreground: #24211d;
+  --color-muted: #ece4d3;
+  --color-muted-foreground: #575147;
+  --color-faint-foreground: #827c72;
+  --color-info-text: #0273b6;
+  --color-accent: #e4daf2;
+  --color-accent-foreground: #24211d;
+  --color-destructive: #c92b36;
+  --color-destructive-foreground: #fdfaf2;
+  --color-success: #03614e;
+  --color-success-foreground: #fdfaf2;
+  --color-warning: #744b02;
+  --color-warning-foreground: #fdfaf2;
+  --color-info: #0078bf;
+  --color-info-foreground: #fdfaf2;
+  --color-border: #24211d;
+  --color-input: #24211d;
+  --color-ring: #ff48b0;
+  --color-sidebar: #f0e9da;
+  --color-sidebar-foreground: #24211d;
+  --color-sidebar-primary: #ff48b0;
+  --color-sidebar-primary-foreground: #1e1b18;
+  --color-sidebar-border: #24211d;
+  --color-sidebar-accent: #e9e1d0;
+  --color-sidebar-accent-foreground: #24211d;
+  --color-sidebar-ring: #ff48b0;
+
+  --display-bg: #241832;
+  --display-text: #ff9ed4;
+  --display-ghost: rgba(255, 158, 212, 0.08);
+  --display-glow: rgba(255, 158, 212, 0.4);
+}
+
+/* Ordered dither instead of grain — the tint is a halftone */
+html.voice-riso body::before {
+  opacity: 0.045;
+  background-image: radial-gradient(circle, #24211d 0.7px, transparent 0.8px);
+  background-size: 5px 5px;
+}
+
+/* Headlines print in the black drum, slightly off-register */
+.voice-riso h1,
+.voice-riso h2,
+.voice-riso h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+.voice-riso h1,
+.voice-riso h2 {
+  text-shadow:
+    2px 2px 0 rgba(0, 120, 191, 0.4),
+    -2px -2px 0 rgba(255, 72, 176, 0.4);
+}
+
+/* Hover is the plate slipping: text splits into its two separations */
+.voice-riso a:hover,
+.voice-riso [data-slot="button"]:hover {
+  text-shadow:
+    1px 1px 0 rgba(0, 120, 191, 0.55),
+    -1px -1px 0 rgba(255, 72, 176, 0.55);
+}
+
+/* ─── Strip Bay ─────────────────────────────────────────────────────────────
+ * The control tower. Two materials in conversation: the metal bay (dark,
+ * brushed, condensed uppercase) and the paper flight strips racked into it
+ * (manila cards, fixed-height, printed text + grease pencil). The scope is
+ * amber vector on near-black. Signal is the radar sweep amber. Dark-native. */
+.theme-strip-bay {
+
+  --color-background: #14171b;
+  --color-foreground: #ccd2c8;
+  --color-card: #1b2025;
+  --color-card-foreground: #ccd2c8;
+  --color-popover: #1b2025;
+  --color-popover-foreground: #ccd2c8;
+  --color-primary: #ffb54d;
+  --color-primary-foreground: #14171b;
+  --color-secondary: #22282e;
+  --color-secondary-foreground: #ccd2c8;
+  --color-muted: #1d2329;
+  --color-muted-foreground: #929e99;
+  --color-faint-foreground: #6d7774;
+  --color-info-text: #4b909f;
+  --color-accent: #22282e;
+  --color-accent-foreground: #ccd2c8;
+  --color-destructive: #f56348;
+  --color-destructive-foreground: #0b0e12;
+  --color-success: #4fb374;
+  --color-success-foreground: #090b0f;
+  --color-warning: #c49a52;
+  --color-warning-foreground: #14171b;
+  --color-info: #2a7f94;
+  --color-info-foreground: #14171b;
+  --color-border: #2b323a;
+  --color-input: #5d646d;
+  --color-ring: #ffb54d;
+  --color-sidebar: #101317;
+  --color-sidebar-foreground: #ccd2c8;
+  --color-sidebar-primary: #ffb54d;
+  --color-sidebar-primary-foreground: #14171b;
+  --color-sidebar-border: #2b323a;
+  --color-sidebar-accent: #22282e;
+  --color-sidebar-accent-foreground: #ccd2c8;
+  --color-sidebar-ring: #ffb54d;
+
+  --grain-opacity: 0.02;
+
+  --display-bg: #0a1a12;
+  --display-text: #ffb54d;
+  --display-ghost: rgba(255, 181, 77, 0.08);
+  --display-glow: rgba(255, 181, 77, 0.45);
+}
+
+/* Brushed metal instead of grain — horizontal pass lines */
+html.voice-strip-bay body::before {
+  opacity: 1;
+  background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px);
+  background-size: auto;
+}
+
+/* Strips are physical objects: they sit proud of the bay */
+.voice-strip-bay [data-slot="card"] {
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px rgba(30, 28, 18, 0.12);
+}
+
+/* Bay labeling: condensed, uppercase, tracked */
+.voice-strip-bay h1,
+.voice-strip-bay h2,
+.voice-strip-bay h3 {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+
+/* TWO-MATERIAL SEAM — the fix that makes Strip Bay work at all.
+   The bay's supporting tokens (muted, secondary, border…) are METAL values,
+   but --color-card is manila paper. Any component that paints bg-card and
+   then composes muted/foreground surfaces inside it (Queue's section bars
+   and attachment chips, ExhibitCards, Attachment) would get metal-on-paper
+   mud. So wherever the card surface is painted, the supporting tokens
+   RE-DERIVE to paper values — the var indirection means every component
+   inside follows without a single component change. Strip interiors read
+   as what they are: paper objects with their own quiet register. */
+.voice-strip-bay [data-slot="card"],
+.voice-strip-bay [data-slot="queue"],
+.voice-strip-bay .bg-card {
+  /* Text on manila reads the card's ink: text-foreground inside a strip was the bay's light text on paper. */
+  --color-foreground: var(--color-card-foreground);
+  --color-muted: #d8cdb0;
+  --color-muted-foreground: #4d4634;
+  --color-faint-foreground: #78715c;
+  --color-secondary: #ded3b6;
+  --color-secondary-foreground: #1e1c12;
+  --color-accent: #ded3b6;
+  --color-accent-foreground: #1e1c12;
+  --color-border: #bfb292;
+  --color-input: #bfb292;
+  /* Status text on manila: the theme's signal colours are tuned for metal, and
+     alert descriptions paint them at 80-90% opacity. Deeper values clear 4.5:1
+     on #e8dfc4 at that opacity, with cream labels for solid fills of them. */
+  --color-success: #00541c;
+  --color-success-foreground: #faf6ea;
+  --color-warning: #633d00;
+  --color-warning-foreground: #faf6ea;
+  --color-destructive: #ae2413;
+  --color-destructive-foreground: #faf6ea;
+  /* Status text on manila: re-read here so it follows the deeper fills above (a custom property set on the page
+     carries the page's colour into the card), and a deep teal for info, 5.6:1 on #e8dfc4. */
+  --color-success-text: var(--color-success);
+  --color-warning-text: var(--color-warning);
+  --color-destructive-text: var(--color-destructive);
+  --color-info-text: #265c66;
+  color: var(--color-card-foreground);
+}
+
+/* ─── Strip Bay · light ─── daylight ops: pale metal, strips stay manila */
+.theme-strip-bay.light {
+  --color-background: #d9dcd3;
+  --color-foreground: #20262b;
+  --color-card: #e6e8e0;
+  --color-card-foreground: #20262b;
+  --color-popover: #e6e8e0;
+  --color-popover-foreground: #20262b;
+  --color-primary: #8e5200;
+  --color-primary-foreground: #faf6ea;
+  --color-secondary: #c8ccc0;
+  --color-secondary-foreground: #20262b;
+  --color-muted: #ced2c4;
+  --color-muted-foreground: #464f4b;
+  --color-faint-foreground: #69716c;
+  --color-info-text: #276879;
+  --color-accent: #c8ccc0;
+  --color-accent-foreground: #20262b;
+  --color-destructive: #b42a19;
+  --color-destructive-foreground: #faf6ea;
+  --color-border: #b4baac;
+  --color-input: #797e71;
+  --color-ring: #b8791a;
+  --color-sidebar: #cfd3c6;
+  --color-sidebar-foreground: #20262b;
+  --color-sidebar-primary: #b8791a;
+  --color-sidebar-primary-foreground: #faf6ea;
+  --color-sidebar-border: #b4baac;
+  --color-sidebar-accent: #c8ccc0;
+  --color-sidebar-accent-foreground: #20262b;
+  --color-sidebar-ring: #b8791a;
+  --color-success: #03572d;
+  --color-success-foreground: #e6e8e0;
+  --color-warning: #634400;
+  --color-warning-foreground: #e6e8e0;
+}
+
+html.light.voice-strip-bay body::before {
+  background-image: repeating-linear-gradient(0deg, rgba(32, 38, 43, 0.04) 0 1px, transparent 1px 3px);
+}
+
+/* ─── Draft ─────────────────────────────────────────────────────────────────
+ * The weaving draft. Natural-dye palette on undyed linen: indigo signal,
+ * madder destructive, weld warning, walnut seams. The texture breaks the
+ * system's isotropy — a fine warp stripe gives the surface a grain
+ * DIRECTION, like cloth. Headings set in small caps. Radius zero:
+ * everything snaps to the harness grid. Paper-native. */
+.theme-draft {
+  color-scheme: light;
+
+  --color-background: #f1ebdb;
+  --color-foreground: #2f2a20;
+  --color-card: #f7f2e4;
+  --color-card-foreground: #2f2a20;
+  --color-popover: #f7f2e4;
+  --color-popover-foreground: #2f2a20;
+  --color-primary: #2b4570;
+  --color-primary-foreground: #f7f2e4;
+  --color-secondary: #e5dcc3;
+  --color-secondary-foreground: #2f2a20;
+  --color-muted: #e9e1cb;
+  --color-muted-foreground: #5a503b;
+  --color-faint-foreground: #817864;
+  --color-accent: #e5dcc3;
+  --color-accent-foreground: #2f2a20;
+  --color-destructive: #a34437;
+  --color-destructive-foreground: #f7f2e4;
+  --color-success: #35553a;
+  --color-success-foreground: #f7f2e4;
+  --color-warning: #6b4800;
+  --color-warning-foreground: #f7f2e4;
+  --color-info: #55688a;
+  --color-info-foreground: #f7f2e4;
+  --color-border: #cfc2a0;
+  --color-input: #938666;
+  --color-ring: #2b4570;
+  --color-sidebar: #ebe3cd;
+  --color-sidebar-foreground: #2f2a20;
+  --color-sidebar-primary: #2b4570;
+  --color-sidebar-primary-foreground: #f7f2e4;
+  --color-sidebar-border: #cfc2a0;
+  --color-sidebar-accent: #e5dcc3;
+  --color-sidebar-accent-foreground: #2f2a20;
+  --color-sidebar-ring: #2b4570;
+
+  --display-bg: #1c2a4a;
+  --display-text: #9fb4e8;
+  --display-ghost: rgba(159, 180, 232, 0.08);
+  --display-glow: rgba(159, 180, 232, 0.4);
+}
+
+/* Warp stripe instead of grain — the surface has a thread direction */
+html.voice-draft body::before {
+  opacity: 1;
+  background-image: repeating-linear-gradient(90deg, rgba(47, 42, 32, 0.04) 0 1px, transparent 1px 4px);
+  background-size: auto;
+}
+
+.voice-draft h1,
+.voice-draft h2,
+.voice-draft h3 {
+  font-variant-caps: small-caps;
+  letter-spacing: 0.05em;
+}
+
+/* ─── Temper ────────────────────────────────────────────────────────────────
+ * The heat-treated blade. Status is the steel tempering sequence — straw
+ * warning, blue success, purple info, cherry destructive — read heat like a
+ * smith. The signal is the workpiece at welding heat: near-white, the only
+ * white allowed. Geometry is chamfered, not rounded: every corner is a
+ * machined bevel. Markings stamped, squared, uppercase. Dark-native. */
+.theme-temper {
+
+  --color-background: #0f1113;
+  --color-foreground: #d6d3ca;
+  --color-card: #16181c;
+  --color-card-foreground: #d6d3ca;
+  --color-popover: #16181c;
+  --color-popover-foreground: #d6d3ca;
+  --color-primary: #f2eee2;
+  --color-primary-foreground: #0f1113;
+  --color-secondary: #1e2126;
+  --color-secondary-foreground: #d6d3ca;
+  --color-muted: #1a1d21;
+  --color-muted-foreground: #9b9e9f;
+  --color-faint-foreground: #737677;
+  --color-info-text: #9275b3;
+  --color-accent: #1e2126;
+  --color-accent-foreground: #d6d3ca;
+  --color-destructive: #e56449;
+  --color-destructive-foreground: #17140c;
+  --color-success: #7a9cd5;
+  --color-success-foreground: #0f1113;
+  --color-warning: #d4af5a;
+  --color-warning-foreground: #0f1113;
+  --color-info: #8a6ab0;
+  --color-info-foreground: #0f1113;
+  --color-border: #272b31;
+  --color-input: #5c6168;
+  --color-ring: #f2eee2;
+  --color-sidebar: #0c0e10;
+  --color-sidebar-foreground: #d6d3ca;
+  --color-sidebar-primary: #f2eee2;
+  --color-sidebar-primary-foreground: #0f1113;
+  --color-sidebar-border: #272b31;
+  --color-sidebar-accent: #1e2126;
+  --color-sidebar-accent-foreground: #d6d3ca;
+  --color-sidebar-ring: #f2eee2;
+
+  --grain-opacity: 0.02;
+
+  --display-bg: #1c1e22;
+  --display-text: #f5f2e8;
+  --display-ghost: rgba(245, 242, 232, 0.08);
+  --display-glow: rgba(245, 242, 232, 0.35);
+}
+
+/* Brushed steel — fine horizontal polish lines, no isotropic grain (steel
+   has a working direction; noise would read as TV static, not metal) */
+html.voice-temper body::before {
+  opacity: 1;
+  background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.016) 0 1px, transparent 1px 2px);
+  background-size: auto;
+}
+
+/* Chamfered corners — a machined bevel, not a radius */
+.voice-temper [data-slot="card"],
+.voice-temper [data-slot="button"],
+.voice-temper [data-slot="badge"] {
+  border-radius: 0;
+  clip-path: polygon(
+    8px 0,
+    100% 0,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    0 100%,
+    0 8px
+  );
+}
+
+/* Maker's-mark headings */
+.voice-temper h1,
+.voice-temper h2,
+.voice-temper h3 {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * VOICE MODE INVERSIONS — the non-native mode for each voice.
+ *
+ * Paper voices keep their light values in the base block and define a
+ * `.dark` night edition (inverse of the envelope convention, but each voice
+ * stays base=native). Dark voices follow the envelope convention
+ * (`.light` block). These blocks make either mode functional on any scheme.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ─── Contour · dark ─── the chart room at night: lamplight on old surveys */
+.theme-contour.dark {
+  color-scheme: dark;
+  --color-background: #171310;
+  --color-foreground: #e0d5ba;
+  --color-card: #201a15;
+  --color-card-foreground: #e0d5ba;
+  --color-popover: #201a15;
+  --color-popover-foreground: #e0d5ba;
+  --color-primary: #d45548;
+  --color-primary-foreground: #171310;
+  --color-secondary: #2c2419;
+  --color-secondary-foreground: #e0d5ba;
+  --color-muted: #282118;
+  --color-muted-foreground: #ab9e82;
+  --color-faint-foreground: #796f5b;
+  --color-info-text: var(--color-info);
+  --color-primary-text: #d55d4f;
+  --color-accent: #2c2419;
+  --color-accent-foreground: #e0d5ba;
+  --color-destructive: #f6585b;
+  --color-destructive-foreground: #171310;
+  --color-success: #84a76c;
+  --color-success-foreground: #171310;
+  --color-warning: #c89252;
+  --color-warning-foreground: #171310;
+  --color-info: #6a9cbc;
+  --color-info-foreground: #171310;
+  --color-border: #3d3323;
+  --color-input: #6b604f;
+  --color-ring: #d45548;
+  --color-sidebar: #120f0c;
+  --color-sidebar-foreground: #e0d5ba;
+  --color-sidebar-primary: #d45548;
+  --color-sidebar-primary-foreground: #171310;
+  --color-sidebar-border: #3d3323;
+  --color-sidebar-accent: #2c2419;
+  --color-sidebar-accent-foreground: #e0d5ba;
+  --color-sidebar-ring: #d45548;
+}
+
+html.dark.voice-contour body::before {
+  background-image:
+    repeating-linear-gradient(0deg, rgba(224, 213, 186, 0.028) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(224, 213, 186, 0.028) 0 1px, transparent 1px 3px);
+}
+
+/* ─── Riso · dark ─── the blacklight poster: ink-black paper, light rules */
+.theme-riso.dark {
+  --color-primary-text: var(--color-primary);
+  color-scheme: dark;
+  --color-background: #1b1713;
+  --color-foreground: #f2ead8;
+  --color-card: #231e19;
+  --color-card-foreground: #f2ead8;
+  --color-popover: #231e19;
+  --color-popover-foreground: #f2ead8;
+  --color-primary: #ff48b0;
+  --color-primary-foreground: #1e1b18;
+  --color-secondary: #2c2620;
+  --color-secondary-foreground: #f2ead8;
+  --color-muted: #282219;
+  --color-muted-foreground: #aca18e;
+  --color-faint-foreground: #797062;
+  --color-info-text: var(--color-info);
+  --color-accent: #2c2620;
+  --color-accent-foreground: #f2ead8;
+  --color-destructive: #f65f63;
+  --color-destructive-foreground: #1e1b18;
+  --color-success: #2fbf9a;
+  --color-success-foreground: #1e1b18;
+  --color-warning: #f5b82e;
+  --color-warning-foreground: #1e1b18;
+  --color-info: #3a9bd4;
+  --color-info-foreground: #1e1b18;
+  --color-border: #e8dcc4;
+  --color-input: #e8dcc4;
+  --color-ring: #ff48b0;
+  --color-sidebar: #171310;
+  --color-sidebar-foreground: #f2ead8;
+  --color-sidebar-primary: #ff48b0;
+  --color-sidebar-primary-foreground: #1e1b18;
+  --color-sidebar-border: #e8dcc4;
+  --color-sidebar-accent: #2c2620;
+  --color-sidebar-accent-foreground: #f2ead8;
+  --color-sidebar-ring: #ff48b0;
+}
+
+html.dark.voice-riso body::before {
+  opacity: 0.05;
+  background-image: radial-gradient(circle, #f2ead8 0.7px, transparent 0.8px);
+  background-size: 5px 5px;
+}
+
+/* ─── Draft · dark ─── the full indigo dip: pattern threads are the reserved
+ * undyed linen — the signal becomes cloth-cream on deep blue. */
+.theme-draft.dark {
+  color-scheme: dark;
+  --color-background: #121a2c;
+  --color-foreground: #e6ddc6;
+  --color-card: #182238;
+  --color-card-foreground: #e6ddc6;
+  --color-popover: #182238;
+  --color-popover-foreground: #e6ddc6;
+  --color-primary: #e0d3ae;
+  --color-primary-foreground: #121a2c;
+  --color-secondary: #202c48;
+  --color-secondary-foreground: #e6ddc6;
+  --color-muted: #1d2740;
+  --color-muted-foreground: #a1a5af;
+  --color-faint-foreground: #757a86;
+  --color-accent: #202c48;
+  --color-accent-foreground: #e6ddc6;
+  --color-destructive: #dd7964;
+  --color-destructive-foreground: #0e1628;
+  --color-success: #88ad7f;
+  --color-success-foreground: #121a2c;
+  --color-warning: #cf9f4a;
+  --color-warning-foreground: #121a2c;
+  --color-info: #8a9cc0;
+  --color-info-foreground: #121a2c;
+  --color-border: #2c3a5c;
+  --color-input: #56668b;
+  --color-ring: #e0d3ae;
+  --color-sidebar: #0f1524;
+  --color-sidebar-foreground: #e6ddc6;
+  --color-sidebar-primary: #e0d3ae;
+  --color-sidebar-primary-foreground: #121a2c;
+  --color-sidebar-border: #2c3a5c;
+  --color-sidebar-accent: #202c48;
+  --color-sidebar-accent-foreground: #e6ddc6;
+  --color-sidebar-ring: #e0d3ae;
+}
+
+html.dark.voice-draft body::before {
+  background-image: repeating-linear-gradient(90deg, rgba(230, 221, 198, 0.05) 0 1px, transparent 1px 4px);
+}
+
+/* ─── Temper · light ─── the polished blade in daylight: pale steel, the
+ * signal is the quench — near-black where the night signal was white-hot. */
+.theme-temper.light {
+  --color-background: #d6d9dc;
+  --color-foreground: #1a1d20;
+  --color-card: #e2e5e8;
+  --color-card-foreground: #1a1d20;
+  --color-popover: #e2e5e8;
+  --color-popover-foreground: #1a1d20;
+  --color-primary: #23262b;
+  --color-primary-foreground: #f0ede4;
+  --color-secondary: #c4c9cd;
+  --color-secondary-foreground: #1a1d20;
+  --color-muted: #c9ced2;
+  --color-muted-foreground: #42474c;
+  --color-faint-foreground: #666b6f;
+  --color-info-text: var(--color-info);
+  --color-accent: #c4c9cd;
+  --color-accent-foreground: #1a1d20;
+  --color-destructive: #ad2d14;
+  --color-destructive-foreground: #f1eee5;
+  --color-success: #294681;
+  --color-success-foreground: #f0ede4;
+  --color-warning: #5c4501;
+  --color-warning-foreground: #f0ede4;
+  --color-info: #6b4a94;
+  --color-info-foreground: #f0ede4;
+  --color-border: #adb3b8;
+  --color-input: #767b80;
+  --color-ring: #23262b;
+  --color-sidebar: #ccd0d4;
+  --color-sidebar-foreground: #1a1d20;
+  --color-sidebar-primary: #23262b;
+  --color-sidebar-primary-foreground: #f0ede4;
+  --color-sidebar-border: #adb3b8;
+  --color-sidebar-accent: #c4c9cd;
+  --color-sidebar-accent-foreground: #1a1d20;
+  --color-sidebar-ring: #23262b;
+}
+
+html.light.voice-temper body::before {
+  background-image: repeating-linear-gradient(0deg, rgba(26, 29, 32, 0.035) 0 1px, transparent 1px 2px);
+}
+
+/* ─── Perimeter ─────────────────────────────────────────────────────────────
+ * The sensor-grid dossier. Halfway between Lattice and the amber terminal:
+ * Anduril-stark structure carrying dossier warmth. Cool white grotesk
+ * (uppercase, tracked) for structure; mono for data; ONE amber does all
+ * the selecting. Radius zero, hairline borders, corner-bracket registration
+ * marks on cards, a faint dot grid standing in for the map under everything.
+ * Dark-native; the light edition is the stark-white brand frame inverted. */
+.theme-perimeter {
+  --color-background: #0a0b0d;
+  --color-foreground: #d8dce2;
+  --color-card: #101216;
+  --color-card-foreground: #d8dce2;
+  --color-popover: #101216;
+  --color-popover-foreground: #d8dce2;
+  --color-primary: #e8963c;
+  --color-primary-foreground: #0a0b0d;
+  --color-secondary: #16191e;
+  --color-secondary-foreground: #d8dce2;
+  --color-muted: #14171b;
+  --color-muted-foreground: #949ba4;
+  --color-faint-foreground: #646970;
+  --color-accent: #16191e;
+  --color-accent-foreground: #d8dce2;
+  --color-destructive: #ef5255;
+  --color-destructive-foreground: #17191a;
+  --color-success: #4cb782;
+  --color-success-foreground: #0a0b0d;
+  --color-warning: #f0c53c;
+  --color-warning-foreground: #0a0b0d;
+  --color-info: #5b9dc4;
+  --color-info-foreground: #0a0b0d;
+  --color-border: #292520;
+  --color-input: #615d57;
+  --color-ring: #e8963c;
+  --color-sidebar: #0c0e11;
+  --color-sidebar-foreground: #d8dce2;
+  --color-sidebar-primary: #e8963c;
+  --color-sidebar-primary-foreground: #0a0b0d;
+  --color-sidebar-border: #292520;
+  --color-sidebar-accent: #16191e;
+  --color-sidebar-accent-foreground: #d8dce2;
+  --color-sidebar-ring: #e8963c;
+
+  --grain-opacity: 0.02;
+
+  --display-bg: #1a1206;
+  --display-text: #ffb54d;
+  --display-ghost: rgba(255, 181, 77, 0.08);
+  --display-glow: rgba(255, 181, 77, 0.4);
+}
+
+/* The sensor grid under everything — registration dots, not noise */
+html.voice-perimeter body::before {
+  opacity: 1;
+  background-image: radial-gradient(circle, rgba(216, 220, 226, 0.05) 0.8px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Corner brackets — the crosshair motif, drawn not rounded */
+.voice-perimeter [data-slot="card"],
+.voice-perimeter .bg-card {
+  background-image:
+    linear-gradient(#475059, #475059), linear-gradient(#475059, #475059),
+    linear-gradient(#475059, #475059), linear-gradient(#475059, #475059),
+    linear-gradient(#475059, #475059), linear-gradient(#475059, #475059),
+    linear-gradient(#475059, #475059), linear-gradient(#475059, #475059);
+  background-position:
+    0 0, 0 0,
+    100% 0, 100% 0,
+    0 100%, 0 100%,
+    100% 100%, 100% 100%;
+  background-size:
+    10px 1.5px, 1.5px 10px,
+    10px 1.5px, 1.5px 10px,
+    10px 1.5px, 1.5px 10px,
+    10px 1.5px, 1.5px 10px;
+  background-repeat: no-repeat;
+}
+
+/* Brand-frame headings: grotesk, uppercase, tracked wide */
+.voice-perimeter h1,
+.voice-perimeter h2,
+.voice-perimeter h3 {
+  font-family: "Archivo", var(--font-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+}
+
+/* ─── Perimeter · light ─── the stark brand frame: white field, black caps */
+.theme-perimeter.light {
+  --color-background: #eceef0;
+  --color-foreground: #14171b;
+  --color-card: #f6f7f8;
+  --color-card-foreground: #14171b;
+  --color-popover: #f6f7f8;
+  --color-popover-foreground: #14171b;
+  --color-primary: #9c5a0c;
+  --color-primary-foreground: #f8f6f2;
+  /* The fill is deep enough that its label reads at 5.0:1 (#b26a14 read 3.9:1 at 10 px). */
+  /* Accent text: the fill colour is 3.6:1 on the page; this darker amber reads at 5.3:1. */
+  --color-primary-text: #8f520c;
+  --color-secondary: #dee1e4;
+  --color-secondary-foreground: #14171b;
+  --color-muted: #e2e5e8;
+  --color-muted-foreground: #495058;
+  --color-faint-foreground: #797f85;
+  --color-accent: #dee1e4;
+  --color-accent-foreground: #14171b;
+  --color-destructive: #c32e39;
+  --color-destructive-foreground: #f8f6f2;
+  --color-success: #00613a;
+  --color-success-foreground: #f6f7f8;
+  --color-warning: #654e00;
+  --color-warning-foreground: #f8f6f2;
+  --color-info: #2f6f97;
+  --color-info-foreground: #f8f6f2;
+  --color-border: #c9ced3;
+  --color-input: #85898e;
+  --color-ring: #9c5a0c;
+  --color-sidebar: #e4e7ea;
+  --color-sidebar-foreground: #14171b;
+  --color-sidebar-primary: #9c5a0c;
+  --color-sidebar-primary-foreground: #f8f6f2;
+  --color-sidebar-border: #c9ced3;
+  --color-sidebar-accent: #dee1e4;
+  --color-sidebar-accent-foreground: #14171b;
+  --color-sidebar-ring: #9c5a0c;
+}
+
+html.light.voice-perimeter body::before {
+  background-image: radial-gradient(circle, rgba(20, 23, 27, 0.06) 0.8px, transparent 1px);
+}
+
+.light.voice-perimeter [data-slot="card"],
+.light.voice-perimeter .bg-card {
+  background-image:
+    linear-gradient(#98a2ac, #98a2ac), linear-gradient(#98a2ac, #98a2ac),
+    linear-gradient(#98a2ac, #98a2ac), linear-gradient(#98a2ac, #98a2ac),
+    linear-gradient(#98a2ac, #98a2ac), linear-gradient(#98a2ac, #98a2ac),
+    linear-gradient(#98a2ac, #98a2ac), linear-gradient(#98a2ac, #98a2ac);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * VOICE MATERIAL — what each voice's panels are made of.
+ *
+ * The --mat-* tokens (defaults in globals.css: the plain material) drawn as
+ * layers: base, paint, ink, relief, glass, reflection. A voice turns a layer
+ * on by giving it a value. Five families: plain (the default instrument),
+ * print (Riso), soft (Contour, Draft), hard (Temper, and Strip Bay's painted
+ * metal and glass) and display (Perimeter). Colour comes from the scheme's
+ * tokens, so each material holds on any scheme and in both modes.
+ * Spec: docs/specs/material-motion-container-contract.md, section 3.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* Contour · soft · linen-backed map board. Its rounded corners and linen
+ * crosshatch already describe cloth-backed paper, so it is soft: diffuse
+ * shadow, debossed grooves, no highlight. */
+.voice-contour {
+  --mat-grain:
+    repeating-linear-gradient(0deg, color-mix(in oklab, var(--color-foreground) 40%, transparent) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, color-mix(in oklab, var(--color-foreground) 40%, transparent) 0 1px, transparent 1px 3px);
+  --mat-grain-opacity: 0.09;
+  --mat-ink: color-mix(in oklab, var(--color-foreground) 28%, var(--mat-base));
+  --mat-seam-opacity: 0.8;
+  --mat-groove: 1;
+  --mat-bevel: 3px;
+  --mat-bevel-blur: 8px;
+  --mat-shadow: 0.42;
+  --mat-radius: var(--radius-lg);
+  --mat-control-lift: 4px;
+  --mat-control-frame: 0px;
+  --mat-display-sink: 4px;
+  --mat-display-fill: color-mix(in oklab, var(--color-muted) 80%, var(--mat-base));
+}
+
+/* Riso · print · riso ink on paper. Black grotesk, square corners and ink
+ * rules are already print: no shine, no shadow, rules and registration marks. */
+.voice-riso {
+  --mat-grain: radial-gradient(circle at 1px 1px, var(--color-foreground) 0.55px, transparent 0.95px);
+  --mat-grain-size: 4px 4px;
+  --mat-grain-opacity: 0.1;
+  --mat-ink: var(--color-foreground);
+  --mat-seam-opacity: 0.5;
+  --mat-rule-opacity: 0.35;
+  --mat-mark-opacity: 0.85;
+  --mat-radius: 0px;
+  --mat-control-frame: 2px;
+  --mat-control-frame-color: var(--color-foreground);
+  --mat-control-offset: 3px;
+  --mat-display-frame: 1px;
+  --mat-display-frame-color: var(--color-foreground);
+  --mat-display-fill: transparent;
+}
+
+/* Strip Bay · hard · painted metal and glass. A flight-strip bay is a
+ * painted steel console with lit scopes, so its panels take the layered
+ * enamel of the material study: steel, enamel with orange peel, silkscreen
+ * ink, zinc screws through the paint, a clear pane over each display and
+ * etched glass on each touch surface. */
+.voice-strip-bay {
+  --mat-base: color-mix(in oklab, var(--color-muted-foreground) 62%, var(--color-background));
+  --mat-grain: repeating-linear-gradient(0deg, color-mix(in oklab, var(--color-foreground) 60%, transparent) 0 1px, transparent 1px 2px);
+  --mat-grain-opacity: 0.12;
+  --mat-paint: color-mix(in oklab, var(--color-secondary) 50%, var(--color-background));
+  --mat-paint-opacity: 1;
+  --mat-paint-grain: radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--color-foreground) 50%, transparent) 0 0.6px, transparent 1.4px);
+  --mat-paint-grain-size: 3px 3px;
+  --mat-computed: 1;
+  --mat-age: 0.3;
+  --mat-primer-opacity: 1;
+  --mat-grime: 1;
+  --mat-screw-inset: 8px;
+  --mat-ink: color-mix(in oklab, var(--color-foreground) 70%, var(--mat-paint));
+  --mat-fastener-opacity: 1;
+  --mat-fastener-slot: 1;
+  --mat-metal: var(--mat-base);
+  --mat-bevel: 1px;
+  --mat-shadow: 0.55;
+  --mat-specular: 0.12;
+  --mat-radius: 3px;
+  --mat-face-inset: 10px;
+  --mat-edge: oklab(from var(--mat-paint) calc(l * 0.72) a b);
+  --mat-light: oklab(from var(--mat-paint) calc(l + (1 - l) * 0.35) a b);
+  --mat-control-lift: 3px;
+  --mat-control-frame: 1px;
+  --mat-control-frame-color: color-mix(in oklab, var(--mat-paint) 70%, var(--color-foreground));
+  --mat-control-frost: 1;
+  --mat-control-targets: 1;
+  --mat-display-sink: 3px;
+  --mat-display-frame: 6px;
+  --mat-display-frame-color: oklab(from var(--display-bg) calc(l * 0.55) a b);
+  --mat-display-fill: var(--display-bg);
+  --mat-display-ink: var(--display-text);
+  --mat-display-ink-muted: color-mix(in oklab, var(--display-text) 72%, var(--display-bg));
+  --mat-display-line: color-mix(in oklab, var(--display-text) 24%, var(--display-bg));
+  --mat-display-glass: 1;
+  --mat-display-glow: 0.6;
+}
+
+/* In light mode the enamel is a pale faceplate under dark silkscreen, so text on it reads as it does on a card. */
+html.light.voice-strip-bay {
+  --mat-paint: oklab(from var(--color-background) calc(l + 0.07) calc(a * 0.8) calc(b * 0.8));
+  /* Grime shows darker on pale paint: half as much keeps the legends at 4.5:1 over the worn plate. */
+  --mat-grime: 0.5;
+}
+
+/* Draft · soft · woven cloth. A warp-stripe grain and square-cut corners:
+ * cloth panels with stitched seams, diffuse shadow, no highlight. */
+.voice-draft {
+  --mat-grain: repeating-linear-gradient(90deg, color-mix(in oklab, var(--color-foreground) 45%, transparent) 0 1px, transparent 1px 3px);
+  --mat-grain-opacity: 0.07;
+  --mat-ink: color-mix(in oklab, var(--color-foreground) 45%, var(--mat-base));
+  --mat-seam-style: dashed;
+  --mat-seam-opacity: 0.85;
+  --mat-bevel: 2px;
+  --mat-bevel-blur: 5px;
+  --mat-shadow: 0.28;
+  --mat-radius: 0px;
+  --mat-control-lift: 3px;
+  --mat-control-frame: 0px;
+  --mat-control-stitch: 1;
+  --mat-display-sink: 3px;
+  --mat-display-fill: color-mix(in oklab, var(--color-muted) 80%, var(--mat-base));
+}
+
+/* Temper · hard · machined steel. Chamfered corners, stamped caps and
+ * brushed polish lines: bare steel with engraved seams, rivets that catch
+ * the one light, a crisp bevel and a cast shadow. */
+.voice-temper {
+  --mat-base: color-mix(in oklab, var(--color-card) 90%, var(--color-foreground));
+  --mat-grain: repeating-linear-gradient(0deg, color-mix(in oklab, var(--color-foreground) 70%, transparent) 0 1px, transparent 1px 2px);
+  --mat-grain-opacity: 0.07;
+  --mat-ink: var(--mat-shade);
+  --mat-seam-opacity: 0.7;
+  --mat-groove: 1;
+  --mat-fastener-opacity: 1;
+  --mat-bevel: 1.5px;
+  --mat-shadow: 0.6;
+  --mat-specular: 0.45;
+  --mat-radius: 0px;
+  --mat-chamfer: 8px;
+  --mat-corner: bevel;
+  --mat-computed: 1;
+  --mat-age: 0.3;
+  --mat-grime: 0.6;
+  --mat-screw-inset: 7px;
+  --mat-face-inset: 12px;
+  --mat-edge: color-mix(in oklab, var(--mat-base) 55%, var(--mat-shade));
+  --mat-control-lift: 3px;
+  --mat-control-frame: 0px;
+  --mat-display-sink: 3px;
+  --mat-display-fill: color-mix(in oklab, var(--color-muted) 93%, var(--mat-shade));
+}
+
+/* Bare steel reflects the room, so in daylight a computed steel plate reads dark under dark text; in light
+ * mode Temper keeps its flat CSS steel. */
+html.light.voice-temper {
+  --mat-computed: 0;
+}
+
+/* Perimeter · display · glass over a lit grid. Its sensor dot grid and
+ * corner brackets are a screen's: panels are looked through, not pressed.
+ * Touch surfaces are etched glass with printed targets, so they still read
+ * as something to press. */
+.voice-perimeter {
+  --mat-base: color-mix(in oklab, var(--color-card) 82%, var(--display-bg));
+  --mat-grain: radial-gradient(circle, var(--color-primary) 0.8px, transparent 1.1px);
+  --mat-grain-size: 14px 14px;
+  --mat-grain-opacity: 0.22;
+  --mat-ink: var(--color-muted-foreground);
+  --mat-bracket-opacity: 0.9;
+  --mat-edge: color-mix(in oklab, var(--color-foreground) 16%, var(--mat-base));
+  --mat-specular: 0.1;
+  --mat-radius: 0px;
+  --mat-control-lift: 2px;
+  --mat-control-frame: 1px;
+  --mat-control-frame-color: color-mix(in oklab, var(--color-foreground) 30%, var(--mat-base));
+  --mat-control-frost: 0.8;
+  --mat-control-targets: 1;
+  --mat-shadow: 0.4;
+  --mat-display-frame: 1px;
+  --mat-display-frame-color: color-mix(in oklab, var(--color-foreground) 22%, var(--mat-base));
+  --mat-display-fill: var(--display-bg);
+  --mat-display-ink: var(--display-text);
+  --mat-display-ink-muted: color-mix(in oklab, var(--display-text) 72%, var(--display-bg));
+  --mat-display-line: color-mix(in oklab, var(--display-text) 24%, var(--display-bg));
+  --mat-display-glass: 0.8;
+  --mat-display-glow: 1;
+}
+
+/* In light mode the grid lights a pale glass: the display colour only tints it. */
+html.light.voice-perimeter {
+  --mat-base: color-mix(in oklab, var(--color-card) 95%, var(--display-bg));
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * VOICE STRUCTURE — the non-color half of each voice.
+ *
+ * SCHEME (theme-*) owns color. VOICE (voice-*) owns everything else:
+ * typefaces, radius, texture physics, geometry, flavor rules, and the few
+ * material overrides that ARE the voice (Strip Bay's manila cards, Riso's
+ * ink borders). Select them independently — any scheme × any voice.
+ *
+ * Cascade: scheme token rules are (0,1,0) base and (0,2,0) in mode blocks.
+ * Voice material overrides that must beat a scheme's mode block use
+ * `html.dark .voice-x` / `html.light .voice-x` (0,2,1) — one always matches,
+ * so the voice's material wins in both modes without specificity hacks.
+ * Everything else (fonts, radius, texture, headings) collides with nothing.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+.voice-contour {
+  --font-sans: "Newsreader", Georgia, serif;
+  --font-display: "Newsreader", Georgia, serif;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+}
+
+.voice-riso {
+  --font-sans: "Archivo", system-ui, sans-serif;
+  --font-display: "Archivo Black", "Archivo", sans-serif;
+  --font-mono: "Courier Prime", "Courier New", monospace;
+  --radius-xs: 0px;
+  --radius: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+}
+
+/* Riso's ink rules follow the voice onto any scheme — black ink on light
+ * fields, light ink on dark (mode-aware, beats scheme mode blocks) */
+html.light.voice-riso {
+  --color-border: #24211d;
+  --color-input: #24211d;
+}
+html.dark.voice-riso {
+  --color-border: #e8dcc4;
+  --color-input: #e8dcc4;
+}
+
+.voice-strip-bay {
+  --font-sans: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-hand: "Caveat", cursive;
+  --radius-xs: 0px;
+  --radius: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+}
+
+/* The manila strip material — cards become paper objects on ANY scheme,
+ * in both modes (beats scheme mode blocks) */
+html.dark.voice-strip-bay,
+html.light.voice-strip-bay {
+  --color-card: #e8dfc4;
+  --color-card-foreground: #1e1c12;
+}
+
+.voice-draft {
+  --font-sans: "Spectral", Georgia, serif;
+  --font-display: "Spectral", Georgia, serif;
+  --radius-xs: 0px;
+  --radius: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+}
+
+.voice-temper {
+  --font-sans: "Chakra Petch", system-ui, sans-serif;
+  --font-display: "Chakra Petch", system-ui, sans-serif;
+  --radius-xs: 0px;
+  --radius: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+}
+
+.voice-perimeter {
+  --radius-xs: 0px;
+  --radius: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+}
+
+/* ─── Voice motion ───
+ * How each voice feels in motion: the token set from globals.css, overridden per voice
+ * (spec section 2.2). Only what differs from the default is set. */
+/* A map reads calm: slow, no overshoot, wide trace. */
+.voice-contour {
+  --motion-settle-duration: 200ms;
+  --motion-settle-bounce: 0;
+  --motion-settle-ease: linear(0, 0.098, 0.283, 0.467, 0.621, 0.738, 0.823, 0.882, 0.922, 0.949, 0.967, 0.979, 0.987, 0.992, 1);
+  --motion-settle-glide: 190ms;
+  --motion-trace-duration: 1100ms;
+  --motion-stagger-ms: 110ms;
+  --motion-refuse-give: 0.22;
+  --motion-detent-zone: 8px;
+}
+/* A print drum is crisp: short, no overshoot, short trace. */
+.voice-riso {
+  --motion-settle-duration: 120ms;
+  --motion-settle-bounce: 0;
+  --motion-settle-ease: linear(0, 0.097, 0.28, 0.464, 0.617, 0.735, 0.82, 0.88, 0.921, 0.948, 0.966, 0.978, 0.986, 0.991, 1);
+  --motion-settle-glide: 100ms;
+  --motion-trace-duration: 700ms;
+  --motion-stagger-ms: 70ms;
+  --motion-refuse-give: 0.1;
+  --motion-detent-zone: 6px;
+}
+/* A hardware bay is firm: short settle, a little snap, tight give. */
+.voice-strip-bay {
+  --motion-settle-duration: 130ms;
+  --motion-settle-bounce: 5;
+  --motion-settle-ease: linear(0, 0.095, 0.297, 0.519, 0.715, 0.863, 0.961, 1.018, 1.044, 1.05, 1.044, 1.034, 1.023, 1.013, 1);
+  --motion-settle-glide: 140ms;
+  --motion-trace-duration: 950ms;
+  --motion-stagger-ms: 80ms;
+  --motion-refuse-give: 0.13;
+  --motion-detent-zone: 12px;
+}
+/* A drafting table is precise: no overshoot, steady pace. */
+.voice-draft {
+  --motion-settle-duration: 160ms;
+  --motion-settle-bounce: 0;
+  --motion-settle-ease: linear(0, 0.098, 0.282, 0.466, 0.62, 0.737, 0.821, 0.881, 0.922, 0.949, 0.967, 0.979, 0.986, 0.991, 1);
+  --motion-settle-glide: 130ms;
+  --motion-trace-duration: 800ms;
+  --motion-stagger-ms: 85ms;
+  --motion-refuse-give: 0.12;
+  --motion-detent-zone: 6px;
+}
+/* Worked metal is heavy: slow settle with a visible give. */
+.voice-temper {
+  --motion-settle-duration: 240ms;
+  --motion-settle-bounce: 6;
+  --motion-settle-ease: linear(0, 0.093, 0.296, 0.521, 0.72, 0.871, 0.973, 1.031, 1.056, 1.06, 1.051, 1.039, 1.025, 1.014, 1);
+  --motion-settle-glide: 210ms;
+  --motion-trace-duration: 1150ms;
+  --motion-stagger-ms: 115ms;
+  --motion-refuse-give: 0.26;
+  --motion-detent-zone: 9px;
+}
+/* A security panel is deliberate: moderate settle, almost no overshoot. */
+.voice-perimeter {
+  --motion-settle-duration: 200ms;
+  --motion-settle-bounce: 2;
+  --motion-settle-ease: linear(0, 0.1, 0.304, 0.518, 0.7, 0.835, 0.925, 0.978, 1.006, 1.018, 1.02, 1.017, 1.013, 1.009, 1);
+  --motion-settle-glide: 170ms;
+  --motion-trace-duration: 1000ms;
+  --motion-stagger-ms: 100ms;
+  --motion-refuse-give: 0.15;
+  --motion-detent-zone: 10px;
+}

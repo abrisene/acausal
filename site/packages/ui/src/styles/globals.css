@@ -5,10 +5,47 @@
 /* Fonts: DM Sans + JetBrains Mono load via Google Fonts in the root layout */
 
 @custom-variant dark (&:is(.dark *));
+
+/*
+ * Pointer and posture variants. Breakpoints are values, not magic numbers:
+ * `useIsMobile` reads --breakpoint-md, so JS and the md: variant switch at the
+ * same width. `static` makes Tailwind emit the variable even when no class uses it.
+ * Block form below: the one-line shorthand splits a media list at its comma.
+ */
+@theme static {
+  --breakpoint-md: 48rem;
+  /* Small text (owner decision, 2026-11-16, decision 6). text-2xs, 10 px, is the
+     floor for all text. text-3xs, 9 px, is only for a reading on the face of
+     an instrument control (a value the control shows and changes as it is
+     used: 0.80, 60%, 120 BPM), never a label. No line height is set, so
+     each keeps the line height around it, as the arbitrary sizes did. */
+  --text-2xs: 0.625rem;
+  --text-3xs: 0.5625rem;
+}
+/* Touch-sized targets and type for a coarse pointer or a phone-width screen. */
+@custom-variant thumb {
+  @media (pointer: coarse), (width < 48rem) {
+    @slot;
+  }
+}
+/* Page and scene stack (phones, and tablets held upright). */
+@custom-variant stacked {
+  @media (width < 48rem), (orientation: portrait) and (width < 68.75rem) {
+    @slot;
+  }
+}
+/* Page and scene sit side by side (the exact complement of stacked). */
+@custom-variant spread {
+  @media (width >= 48rem) and (orientation: landscape), (width >= 68.75rem) {
+    @slot;
+  }
+}
+/* Chosen or pressed: the element announces it is the chosen one (decision 3,
+   2026-11-16). lib/pressed.ts draws its three looks through this variant, so
+   the look follows the announced state. data-pressed marks a running state
+   whose label already says it (Play becomes Pause) without announcing it. */
+@custom-variant chosen (&:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), [data-pressed]));
 @source "../../../../apps/**/*.{ts,tsx}";
-@source "../../../../packages/chat/src/**/*.{ts,tsx}";
-@source "../../../../packages/canvas/src/**/*.{ts,tsx}";
-@source "../../../../packages/data/src/**/*.{ts,tsx}";
 @source "../**/*.{ts,tsx}";
 
 /*
@@ -24,6 +61,13 @@
 /* ─── Layer 1: Default values as CSS custom properties ─── */
 
 :root {
+  /* Typeface slots — custom properties so a theme class can swap the whole
+     register (serif ↔ grotesk ↔ mono), not just the temperature. Themes
+     without a display face alias --font-display to their sans. */
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: var(--font-sans);
+
   --color-background: #0d0b0f;
   --color-foreground: #e8e0d6;
   --color-card: #151216;
@@ -32,14 +76,32 @@
   --color-popover-foreground: #e8e0d6;
   --color-primary: #d4a853;
   --color-primary-foreground: #0d0b0f;
+  /* Primary as TEXT on a page or card. Follows primary in every theme; a theme
+     overrides it only when its fill colour is too pale to read as text. */
+  --color-primary-text: var(--color-primary);
+  /* Status colours as text (text-success-text and the rest; toneTextVariants). Each follows its fill; a theme
+     whose fill reads under 4.5:1 on its page or card sets its own (scripts/faint-tokens.ts writes them). */
+  --color-success-text: var(--color-success);
+  --color-warning-text: var(--color-warning);
+  --color-info-text: var(--color-info);
+  --color-destructive-text: var(--color-destructive);
   --color-secondary: #1e1a20;
   --color-secondary-foreground: #e8e0d6;
   --color-muted: #1a1620;
-  --color-muted-foreground: #8b8578;
+  --color-muted-foreground: #a19a8e;
+  --color-faint-foreground: #6f6a63;
   --color-accent: #1e1a20;
   --color-accent-foreground: #e8e0d6;
   --color-destructive: #e5484d;
   --color-destructive-foreground: #e8e0d6;
+  /* Semantic status — the vocabulary LLMs and shadcn-trained code expect.
+     Recognizable hues (green/orange/blue), temperature-tuned per theme. */
+  --color-success: #4cb782;
+  --color-success-foreground: #0d0b0f;
+  --color-warning: #e09143;
+  --color-warning-foreground: #0d0b0f;
+  --color-info: #5b9dc4;
+  --color-info-foreground: #0d0b0f;
   --color-border: #2a2530;
   --color-input: #2a2530;
   --color-ring: #d4a853;
@@ -53,23 +115,76 @@
   --color-sidebar-accent-foreground: #e8e0d6;
   --color-sidebar-ring: #d4a853;
 
-  /* Chart palette — themed per variant */
-  --color-chart-1: #d4a853;
-  --color-chart-2: #b87333;
-  --color-chart-3: #c4956a;
-  --color-chart-4: #8b7355;
-  --color-chart-5: #6b5b45;
+  /* Chart + ramp token families — three jobs, see COLOR-SCHEME-GENERATOR-SPEC.
+     chart-1..10: the categorical default = Observable 10 (d3/Plot's current
+       palette) — interop-grade, min pairwise ΔE 0.113. Deliberate exception
+       to the reserved-hue rule: named palette, opted in as a whole set.
+     chart-err: the error series, kept out of the categorical ordering.
+     ramp-1..5: the ordered thermal ramp (gold→coffee, OKLab-lightness
+       strictly decreasing 0.755→0.481). Ordered encodings only — never
+       categorical series. Same five colors charts shipped with, reordered.
+     Themed variants: apps may opt in per-document with <html data-charts=
+     "themed">; the shifted values live in chart-themed.css (generated from
+     the theme signals by scripts/gen-chart-themed.mjs — do not hand-edit). */
+  --color-chart-1: #4269d0;
+  --color-chart-2: #efb118;
+  --color-chart-3: #ff725c;
+  --color-chart-4: #6cc5b0;
+  --color-chart-5: #3ca951;
+  --color-chart-6: #ff8ab7;
+  --color-chart-7: #a463f2;
+  --color-chart-8: #97bbf5;
+  --color-chart-9: #9c6b4e;
+  --color-chart-10: #9498a0;
   --color-chart-err: #e5484d;
+
+  --color-ramp-1: #d4a853;
+  --color-ramp-2: #c4956a;
+  --color-ramp-3: #b87333;
+  --color-ramp-4: #8b7355;
+  --color-ramp-5: #6b5b45;
+
+  /* Display/CRT phosphor tokens — themed per variant. Read directly by
+     LCDDisplay/Oscilloscope's "theme" variant (their default) as inline
+     style values, not through Tailwind, since they're CRT-glow colors,
+     not UI chrome. The fixed green/amber/blue/white phosphor presets on
+     those components are unrelated and unaffected by these tokens. */
+  --display-bg: #281a08;
+  --display-text: #ffb84d;
+  --display-ghost: rgba(255, 184, 77, 0.08);
+  --display-glow: rgba(255, 184, 77, 0.4);
 
   /* Grain noise overlay */
   --grain-opacity: 0.025;
+
+  /* Corner radii — base values live here (not as @theme inline literals) so a
+     runtime override (Theme Studio's derived --radius-*) is actually read.
+     Values unchanged from before; only the indirection layer moved. */
+  --radius-xs: 2px;
+  --radius: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Control heights: one scale for every control (owner decision, 2026-11-16,
+     decision 2). md is the default. Components read them through
+     lib/control-size.ts as h-(--control-md) and size-(--control-md), which
+     tailwind-merge resolves against a stock part's own h-7. A touch target
+     grows its hit area to 44 px on a coarse pointer and keeps its height. */
+  --control-xs: 1.25rem;
+  --control-sm: 1.5rem;
+  --control-md: 1.75rem;
+  --control-lg: 2rem;
+  --control-xl: 2.5rem;
 }
 
 /* ─── Layer 2: Tailwind token slots (reference the custom properties) ─── */
 
 @theme inline {
-  --font-sans: "DM Sans", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-display: var(--font-display);
 
   --color-background: var(--color-background);
   --color-foreground: var(--color-foreground);
@@ -79,14 +194,26 @@
   --color-popover-foreground: var(--color-popover-foreground);
   --color-primary: var(--color-primary);
   --color-primary-foreground: var(--color-primary-foreground);
+  --color-primary-text: var(--color-primary-text);
+  --color-success-text: var(--color-success-text);
+  --color-warning-text: var(--color-warning-text);
+  --color-info-text: var(--color-info-text);
+  --color-destructive-text: var(--color-destructive-text);
   --color-secondary: var(--color-secondary);
   --color-secondary-foreground: var(--color-secondary-foreground);
   --color-muted: var(--color-muted);
   --color-muted-foreground: var(--color-muted-foreground);
+  --color-faint-foreground: var(--color-faint-foreground);
   --color-accent: var(--color-accent);
   --color-accent-foreground: var(--color-accent-foreground);
   --color-destructive: var(--color-destructive);
   --color-destructive-foreground: var(--color-destructive-foreground);
+  --color-success: var(--color-success);
+  --color-success-foreground: var(--color-success-foreground);
+  --color-warning: var(--color-warning);
+  --color-warning-foreground: var(--color-warning-foreground);
+  --color-info: var(--color-info);
+  --color-info-foreground: var(--color-info-foreground);
   --color-border: var(--color-border);
   --color-input: var(--color-input);
   --color-ring: var(--color-ring);
@@ -100,10 +227,33 @@
   --color-sidebar-accent-foreground: var(--color-sidebar-accent-foreground);
   --color-sidebar-ring: var(--color-sidebar-ring);
 
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  /* The chart series had theme values in every palette but no utility
+     mapping, so `text-chart-1` and friends generated nothing. Mapped here so
+     the series is usable as normal color utilities. ramp-* likewise. */
+  --color-chart-1: var(--color-chart-1);
+  --color-chart-2: var(--color-chart-2);
+  --color-chart-3: var(--color-chart-3);
+  --color-chart-4: var(--color-chart-4);
+  --color-chart-5: var(--color-chart-5);
+  --color-chart-6: var(--color-chart-6);
+  --color-chart-7: var(--color-chart-7);
+  --color-chart-8: var(--color-chart-8);
+  --color-chart-9: var(--color-chart-9);
+  --color-chart-10: var(--color-chart-10);
+  --color-chart-err: var(--color-chart-err);
+
+  --color-ramp-1: var(--color-ramp-1);
+  --color-ramp-2: var(--color-ramp-2);
+  --color-ramp-3: var(--color-ramp-3);
+  --color-ramp-4: var(--color-ramp-4);
+  --color-ramp-5: var(--color-ramp-5);
+
+  --radius-xs: var(--radius-xs);
+  --radius: var(--radius);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
 }
 
 @layer base {
@@ -125,6 +275,198 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* ─── Safe area ─── */
+/* The one place the device's unsafe edges (notch, status bar, home bar) are
+   read. Every chrome bar uses these tokens through the utilities below and
+   never writes env() itself. The page opts in with `viewport-fit=cover`
+   (see the viewport meta in the root route), so it paints under the status
+   bar; the bars pad themselves so their own background fills that band.
+   A test or a debug build overrides the four custom properties on :root. */
+/* ─── Motion tokens ───
+   A component asks for a kind of motion by its meaning; the active voice sets how that kind feels
+   (docs/specs/material-motion-container-contract.md, section 2). Voices override these in themes.css.
+   The maths behind the numbers is @workspace/ui/lib/motion-maths. */
+:root {
+  --motion-settle-duration: 180ms;
+  --motion-settle-bounce: 3;
+  --motion-settle-ease: linear(0, 0.099, 0.305, 0.524, 0.711, 0.85, 0.942, 0.995, 1.021, 1.03, 1.028, 1.023, 1.016, 1.01, 1);
+  --motion-settle-glide: 165ms;
+  --motion-enter-duration: 160ms;
+  --motion-enter-ease: cubic-bezier(0, 0, 0.2, 1);
+  --motion-enter-distance: 6px;
+  --motion-leave-duration: 110ms;
+  --motion-leave-ease: cubic-bezier(0.4, 0, 1, 1);
+  --motion-theirs-duration: 320ms;
+  --motion-theirs-ease: cubic-bezier(0.45, 0, 0.55, 1);
+  --motion-trace-duration: 900ms;
+  --motion-trace-ease: cubic-bezier(0.3, 0, 0.7, 1);
+  --motion-stagger-ms: 95ms;
+  --motion-refuse-duration: 200ms;
+  --motion-refuse-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-refuse-give: 0.18;
+  --motion-ack-duration: 90ms;
+  --motion-ack-scale: 0.97;
+  --motion-detent-zone: 8px;
+  --motion-detent-duration: 120ms;
+}
+/* Reduced motion (spec section 2.3): positions jump in one frame, Enter and Leave become an 80ms
+   fade, and the Theirs colour trace stays. `:root:root` outranks a voice class on the same element. */
+@media (prefers-reduced-motion: reduce) {
+  :root:root {
+    --motion-settle-duration: 0ms;
+    --motion-settle-ease: linear;
+    --motion-settle-glide: 0ms;
+    --motion-enter-duration: 80ms;
+    --motion-enter-distance: 0px;
+    --motion-leave-duration: 80ms;
+    --motion-theirs-duration: 0ms;
+    --motion-stagger-ms: 0ms;
+    --motion-refuse-duration: 0ms;
+    --motion-refuse-give: 0;
+    --motion-ack-duration: 0ms;
+    --motion-ack-scale: 1;
+    --motion-detent-zone: 0px;
+    --motion-detent-duration: 0ms;
+  }
+}
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+@utility pt-safe {
+  padding-top: var(--safe-top);
+}
+@utility pb-safe {
+  padding-bottom: var(--safe-bottom);
+}
+@utility px-safe {
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+/* A full-height shell: pads all four edges, then zeroes the tokens for its
+   children so a nested shell or bar never pads the same inset twice. */
+@utility p-safe {
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  & > * {
+    --safe-top: 0px;
+    --safe-right: 0px;
+    --safe-bottom: 0px;
+    --safe-left: 0px;
+  }
+}
+
+/* iOS Safari zooms any focused input whose computed font-size is < 16px,
+   wrecking mobile visibility on focus. Guarantee ≥16px on touch
+   (coarse-pointer) devices so focusing an input never triggers zoom — the
+   accessible root fix, NOT a `maximum-scale` viewport clamp (which breaks
+   pinch-zoom). Desktop (fine pointer) keeps its denser type. Unlayered on
+   purpose: this must win over Tailwind's layered `text-sm`/`text-xs`
+   utilities on inputs. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* ─── Material tokens ───
+   What a panel is made of, drawn as layers from the bottom up: base, paint, ink, relief, glass,
+   reflection. Each layer has its own tokens, and a voice turns a layer on by giving it a value
+   (docs/specs/material-motion-container-contract.md, section 3). These defaults are the plain
+   material: flat tokens and a hairline. Colours come from the scheme's tokens only. A panel has
+   one of two roles: a display shows something; a control is pressed or dragged. The two roles
+   differ in shape and depth, never in colour alone. */
+:root {
+  /* One light for every panel on the page: x and y run from -1 to 1, (-1, -1) is top left. */
+  --mat-light-x: -0.45;
+  --mat-light-y: -0.65;
+
+  /* Base: the material itself and its texture (an image, so a voice can draw brushing, weave or dither). */
+  --mat-base: var(--color-card);
+  --mat-grain: none;
+  --mat-grain-size: auto;
+  --mat-grain-opacity: 0;
+
+  /* Paint: an enamel coat over the base. At 0 the base is bare. Paint hides the base's grain. */
+  --mat-paint: var(--color-card);
+  --mat-paint-opacity: 0;
+  --mat-paint-grain: none;
+  --mat-paint-grain-size: auto;
+  --mat-paint-grain-opacity: 0.1;
+  /* The plate's flat colour: paint over the base. Text on a material is measured against it. */
+  --mat-plate: color-mix(in oklab, var(--mat-paint) calc(var(--mat-paint-opacity) * 100%), var(--mat-base));
+
+  /* Computed material: 1 bakes layered painted metal with wear (effects/painted-metal), where WebGL2 is there.
+     Primer lies under the paint and shows where wear takes the paint; grime settles in hollows; age runs from 0
+     (new) to 1 (hard used). The glass is the touch glass's pane. 0 for all leaves the flat CSS layers. */
+  --mat-computed: 0;
+  --mat-age: 0;
+  --mat-primer: color-mix(in oklab, var(--color-destructive) 55%, oklab(from var(--mat-base) calc(l * 0.6) a b));
+  --mat-primer-opacity: 0;
+  --mat-grime: 0;
+  --mat-screw-inset: 0px;
+  --mat-glass: color-mix(in oklab, var(--mat-paint) 70%, var(--color-background));
+
+  /* Ink: seams, rules and marks on the face. Groove 0 is flat ink; 1 is a cut, lit on its far wall. */
+  --mat-ink: var(--color-border);
+  --mat-seam-width: 1px;
+  --mat-seam-style: solid;
+  --mat-seam-opacity: 0;
+  --mat-groove: 0;
+  --mat-rule-opacity: 0;
+  --mat-mark-opacity: 0;
+  --mat-bracket-opacity: 0;
+  /* Seams are not drawn within this distance of the plate's edge: a joint running into the last few pixels reads as
+     a stray tick, and a computed plate's sheet curls into shade there. At least the face's margin, so a side margin
+     carries no seam stubs. Rules and marks are not clipped. */
+  --mat-edge-clear: max(10px, var(--mat-face-inset));
+
+  /* Fasteners: metal heads at the corners and joints. Slot 1 draws a screw slot across the head. */
+  --mat-fastener-opacity: 0;
+  --mat-fastener-slot: 0;
+  --mat-metal: color-mix(in oklab, var(--color-foreground) 55%, var(--color-card));
+
+  /* Relief: edge light and shade, cast shadow and sheen, all from the one light. */
+  --mat-bevel: 0px;
+  --mat-bevel-blur: 0px;
+  --mat-shadow: 0;
+  --mat-specular: 0;
+  --mat-radius: var(--radius-md);
+  --mat-chamfer: 0px;
+  --mat-corner: round;
+  --mat-face-inset: 4px;
+  --mat-edge: var(--color-border);
+  --mat-shade: oklab(from var(--color-background) calc(l * 0.25) calc(a * 0.5) calc(b * 0.5));
+  --mat-light: oklab(from var(--mat-base) calc(l + (1 - l) * 0.6) calc(a * 0.6) calc(b * 0.6));
+
+  /* Control role: stands proud by its lift, framed, and optionally a touch glass. */
+  --mat-control-lift: 0px;
+  --mat-control-frame: 1px;
+  --mat-control-frame-color: var(--color-border);
+  --mat-control-frost: 0;
+  --mat-control-targets: 0;
+  --mat-control-offset: 0px;
+  --mat-control-offset-color: var(--color-primary);
+  --mat-control-stitch: 0;
+
+  /* Display role: sunk by its depth, held in a bezel, under a pane of glass, with its own fill and ink. */
+  --mat-display-sink: 0px;
+  --mat-display-frame: 0px;
+  --mat-display-frame-color: var(--color-border);
+  --mat-display-fill: var(--color-muted);
+  --mat-display-ink: var(--color-foreground);
+  --mat-display-ink-muted: var(--color-muted-foreground);
+  --mat-display-line: var(--color-border);
+  --mat-display-glass: 0;
+  --mat-display-glow: 0;
 }
 
 /* Noise texture */
@@ -140,14 +482,18 @@ body::before {
 }
 
 /* ─── Theme transition ─── */
-/* Smooth color shift when switching themes. Only color properties — no layout thrash. */
-* {
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    fill 150ms ease,
-    stroke 150ms ease;
+/* Smooth color shift when switching themes. Only color properties — no layout thrash.
+   A base rule, so a Tailwind transition utility (transition-opacity, transition-none) on an element wins;
+   unlayered, this beat every utility (measured, transitions.browser.test.tsx). */
+@layer base {
+  * {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      fill 150ms ease,
+      stroke 150ms ease;
+  }
 }
 /* Disable transition on initial load and for reduced-motion preference */
 html.no-transition *,
@@ -158,12 +504,46 @@ html.no-transition *::after {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+/* Accordion/Collapsible panels use a CSS animation (height) for open/close —
+   the theme-transition rule above collides with it (Base UI warns when both
+   a transition and an animation apply to the same panel). */
+[data-slot="accordion-content"] {
+  transition: none;
+}
 
-/* ─── Scrollbar ─── */
-::-webkit-scrollbar { width: 6px; }
+/* ─── Scrollbar ───
+   Quiet by default: thin, transparent track, a low-contrast thumb built from
+   the foreground token at low alpha (theme-aware — works across all 7
+   themes + dark without a token of its own). A touch more visible on hover
+   of the scrolling container, never fully hidden (accessibility). Firefox
+   via scrollbar-width/-color, WebKit via the ::-webkit-scrollbar family. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--color-foreground) 20%, transparent) transparent;
+}
+*:hover {
+  scrollbar-color: color-mix(in oklab, var(--color-foreground) 40%, transparent) transparent;
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: var(--color-muted-foreground); }
+::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklab, var(--color-foreground) 20%, transparent);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+}
+*:hover::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklab, var(--color-foreground) 40%, transparent);
+}
+
+/* Reusable utility for any scrollable region: reserves stable space for the
+   scrollbar so content never sits under it (instead of the bar overlapping
+   content on hover/overflow). Pair with a small pe-* or pr-* utility on the
+   scroll container when the reserved gutter alone does not give enough
+   breathing room (e.g. cards butted right up against the edge). */
+@utility scroll-area {
+  scrollbar-gutter: stable;
+}
 
 /* ─── Animations ─── */
 
@@ -179,13 +559,111 @@ html.no-transition *::after {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
+@keyframes breathing-blink {
+  0%, 45% { opacity: 1; }
+  50%, 95% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes staggered-pulse {
+  0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1); }
+}
+
+/* Indeterminate Meter — a short fill sweeping across the track. */
+@keyframes meter-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+
+/* "Now playing" equalizer bar — bottom-anchored height pulse; stagger the
+   delay per bar for the classic dancing-bars look. */
+@keyframes equalize {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+
+/* Diagram edge flow — marching dashes along a path (Diagram.Edge state
+   "flow"/"slow"). Duration is overridden inline for the "slow" state. */
+@keyframes dash-flow {
+  to { stroke-dashoffset: -13; }
+}
 
 .animate-fade-up { animation: fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .animate-fade-in { animation: fade-in 0.3s ease both; }
+.animate-breathing-blink { animation: breathing-blink 1.06s step-end infinite; }
+.animate-staggered-pulse { animation: staggered-pulse 1.4s ease-in-out infinite; }
+@utility animate-meter-slide {
+  animation: meter-slide 1.4s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    transform: translateX(100%);
+  }
+}
+.animate-equalize { animation: equalize 0.9s ease-in-out infinite; transform-origin: bottom; }
+.animate-dash-flow {
+  stroke-dasharray: 6 7;
+  animation: dash-flow 1.1s linear infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
 
 .skeleton {
   background: linear-gradient(90deg, var(--color-card) 25%, var(--color-secondary) 50%, var(--color-card) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.8s ease-in-out infinite;
   border-radius: var(--radius-sm);
+}
+
+/* Text counterpart to .skeleton: a highlight sweeping across the glyphs
+   themselves, for text that is still being produced or transferred — a
+   streaming plan title, an uploading filename. .skeleton is for placeholder
+   GEOMETRY (a box standing in for content that isn't there yet); shimmer is
+   for real text that is in flight.
+
+   Declared with @utility, not as a plain .shimmer rule, because attachment.tsx
+   uses it through a VARIANT (group-data-uploading/attachment:shimmer). Tailwind
+   can only generate variants of utilities it knows about, so a plain class would
+   compile the bare form and silently emit nothing for the variant — which is
+   why that filename has never animated since the file was written. Verified by
+   grepping the built stylesheet for the generated variant selector.
+
+   Reduced motion is nested inside the utility so every generated variant
+   carries the fallback. The global reduced-motion rule further up only kills
+   transitions, not animations, and a frozen shimmer would be invisible text —
+   the effect makes the foreground transparent to show the gradient. */
+@utility shimmer {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-muted-foreground) 40%,
+    var(--color-foreground) 50%,
+    var(--color-muted-foreground) 60%
+  );
+  background-size: 200% 100%;
+  /* shadcn/tailwind.css (imported above) has its own `shimmer` utility, and
+     Tailwind emits both under one class. Its no-repeat left the glyphs bare
+     for most of this sweep (-200% to 200%), so the text vanished; repeat
+     keeps a tile under the text all the way. */
+  background-repeat: repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 1.8s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background-image: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    color: inherit;
+  }
+}
+
+/* Interaction-mode focus protocol.
+   Default feedback for any element carrying data-focus-target — the engine
+   drives the attrs + the overlay dwell ring; this is just the activation flash. */
+[data-focus-target][data-active] {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  transition: outline 120ms ease-out;
 }

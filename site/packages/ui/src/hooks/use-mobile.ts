@@ -1,19 +1,12 @@
-import * as React from "react"
+"use client";
 
-const MOBILE_BREAKPOINT = 768
+import { useMediaQuery } from "@workspace/ui/hooks/use-media-query";
+import { belowBreakpointQuery } from "@workspace/ui/lib/media-query";
 
-export function useIsMobile() {
-  const [isMobile, setIsMobile] = React.useState<boolean | undefined>(undefined)
-
-  React.useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
-    const onChange = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-    }
-    mql.addEventListener("change", onChange)
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-    return () => mql.removeEventListener("change", onChange)
-  }, [])
-
-  return !!isMobile
+/**
+ * True below the `md` breakpoint. The width comes from the `--breakpoint-md`
+ * theme token, so this hook and the `md:` classes switch at the same pixel.
+ */
+export function useIsMobile(): boolean {
+  return useMediaQuery(belowBreakpointQuery("md"));
 }
