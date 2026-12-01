@@ -1,129 +1,240 @@
+import { useState, type ReactNode } from "react"
 import { createFileRoute, Link } from "@tanstack/react-router"
+import { ArrowRightIcon } from "lucide-react"
+import { Button } from "@workspace/ui/components/sigil-button"
+import { ChipGroup, ChipGroupItem } from "@workspace/ui/components/chip"
+import { CommandLine } from "@workspace/ui/components/command-line"
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/card"
-import { Badge } from "@workspace/ui/components/badge"
-import { Button } from "@workspace/ui/components/button"
-import { ArrowRightIcon, SparklesIcon } from "lucide-react"
-
-import { LiveWorkbench } from "@/components/live-workbench"
-import { MultiLangCode } from "@/components/code-block"
+  CausalGraphExhibit,
+  CounterFieldExhibit,
+  DistributionLabExhibit,
+  MarkovBlendExhibit,
+  NetworkRepairExhibit,
+} from "@/components/storefront-exhibits"
 
 export const Route = createFileRoute("/")({
-  component: Home,
+  component: HomePage,
 })
 
-const principles = [
-  {
-    title: "Models hold data, callers hold state",
-    desc: "Pass an explicit `Rng` or stateless `Counter` into every draw. Clone streams, snapshot binary state, and fork worlds without hidden global mutation.",
-  },
-  {
-    title: "Exact inference & bounded search",
-    desc: "Conditioning computes exact posteriors with variable elimination; pairwise graph networks sample, solve, or repair under explicit work budgets — refusing with a reason instead of hanging.",
-  },
-  {
-    title: "One dependency-free Rust core",
-    desc: "Zero third-party crates. Compiled once to native and WebAssembly so Rust, JavaScript/TypeScript, and Python replay the exact same draws.",
-  },
-]
+type Lang = "js" | "rust" | "python"
 
-const installSnippets = {
-  js: `npm install acausal@alpha    # Node 18+ or any browser (WASM included)`,
-  rust: `cargo add acausal            # Rust 1.88+ (zero dependencies)`,
-  python: `pip install --pre acausal    # Python 3.11+`,
+const INSTALL_CMD: Record<Lang, string> = {
+  js: "npm install acausal@alpha",
+  rust: "cargo add acausal",
+  python: "pip install --pre acausal",
 }
 
-function Home() {
+const code = (text: string) => <code className="font-mono text-[0.9em] text-foreground">{text}</code>
+
+function Arrow({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-full max-w-3xl flex-col gap-12 px-6 py-16">
-      <header className="space-y-4">
-        <Badge variant="outline" className="font-mono">
-          <SparklesIcon className="size-2.5" />
-          seeded generation & inference
-        </Badge>
-        <h1 className="text-3xl font-medium tracking-tight">
-          Deterministic randomness, conditioning, and graph sampling in one core
-        </h1>
-        <p className="max-w-2xl text-base text-muted-foreground">
-          acausal combines seeded PRNG streams, 14 numeric distributions, weighted tables,
-          Markov sequence models, exact finite conditioning, stateless counter hashing, and
-          pairwise graph networks behind one zero-dependency Rust core — with identical
-          WebAssembly and Python bindings.
+    <span className="inline-flex items-center gap-1 text-[13px] font-medium underline-offset-4 group-hover/link:underline">
+      {children}
+      <ArrowRightIcon className="size-3.5" />
+    </span>
+  )
+}
+
+function Offer({
+  id,
+  eyebrow,
+  title,
+  lead,
+  action,
+  children,
+}: {
+  id: string
+  eyebrow: string
+  title: string
+  lead: ReactNode
+  action: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <section
+      id={id}
+      className="grid gap-6 border-t border-border py-12 lg:grid-cols-[minmax(0,4.5fr)_minmax(0,7.5fr)] lg:gap-12"
+    >
+      <div className="min-w-0 space-y-3">
+        <p className="font-mono text-2xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+          {eyebrow}
         </p>
-      </header>
+        <h3 className="text-xl font-semibold tracking-tight text-balance">{title}</h3>
+        <p className="max-w-[44ch] text-[15px] leading-relaxed text-pretty text-muted-foreground">{lead}</p>
+        <div className="pt-1">{action}</div>
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
+  )
+}
 
-      <section className="space-y-3">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
-            Try it live
-          </h2>
-          <span className="font-mono text-xs text-muted-foreground">
-            live · Rust compiled to wasm
-          </span>
+function HomePage() {
+  const [lang, setLang] = useState<Lang>("js")
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-4 pb-20 sm:px-8">
+      {/* Split hero: promise + install + live causal factor graph */}
+      <section className="grid gap-10 pt-10 pb-14 sm:pt-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-12 lg:pt-16">
+        <div className="min-w-0 space-y-6">
+          <p className="font-mono text-2xs font-semibold uppercase tracking-[0.14em] text-primary">
+            Zero-dependency Rust core · WASM · Python
+          </p>
+          <h1 className="text-[2.15rem] leading-[1.06] font-semibold tracking-tight text-balance sm:text-5xl">
+            Deterministic randomness, exact inference, and graph sampling.
+          </h1>
+          <p className="max-w-[50ch] text-base leading-relaxed text-pretty text-muted-foreground sm:text-[17px]">
+            One core for seeded PRNG streams, 14 numeric distributions, stateless coordinate hashing, weighted tables,
+            blended Markov models, exact finite conditioning, and pairwise graph networks — replaying the exact same
+            draws across Rust, JavaScript, and Python.
+          </p>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <ChipGroup
+                aria-label="Language"
+                size="xs"
+                value={[lang]}
+                onValueChange={(v) => v[0] && setLang(v[0] as Lang)}
+              >
+                <ChipGroupItem value="js">JavaScript / WASM</ChipGroupItem>
+                <ChipGroupItem value="rust">Rust</ChipGroupItem>
+                <ChipGroupItem value="python">Python</ChipGroupItem>
+              </ChipGroup>
+              <span className="font-mono text-[11px] text-muted-foreground">v4.0.0-alpha.2</span>
+            </div>
+            <CommandLine command={INSTALL_CMD[lang]} className="max-w-xl" />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Button size="lg" className="h-10 px-5 text-[14px]" nativeButton={false} render={<Link to="/start" />}>
+              Quick start
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              className="h-10 px-5 text-[14px]"
+              nativeButton={false}
+              render={<Link to="/playground" />}
+            >
+              Open playground
+            </Button>
+          </div>
         </div>
-        <Card>
-          <CardContent className="p-4 sm:p-6">
-            <LiveWorkbench />
-          </CardContent>
-        </Card>
-      </section>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
-          Design
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {principles.map((p) => (
-            <Card key={p.title}>
-              <CardHeader>
-                <CardTitle className="text-sm">{p.title}</CardTitle>
-                <CardDescription className="text-sm">{p.desc}</CardDescription>
-              </CardHeader>
-            </Card>
-          ))}
+        <div className="min-w-0 space-y-2">
+          <CausalGraphExhibit />
+          <p className="font-mono text-[11px] text-muted-foreground">
+            Live {code("Model")} running in WebAssembly. Click any value — even downstream {code("encounter")} — to
+            back-propagate exact posteriors.
+          </p>
         </div>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
-          Install
-        </h2>
-        <MultiLangCode snippets={installSnippets} title="4.0.0-alpha.2" />
-      </section>
+      {/* Capability Offer bands */}
+      <Offer
+        id="networks"
+        eyebrow="Pairwise Graph Networks"
+        title="Edit a solved world, repair only the blast radius"
+        lead={
+          <>
+            Express neighbor compatibility tables, hard forbidden pairs ({code("0")} weight), and cardinality{" "}
+            {code("counts")}. When a player or designer mutates a cell, {code("networkRepair")} re-solves only the
+            smallest local neighborhood needed to heal violations — and {code("networkSolve")} refuses honestly with a
+            typed reason when a budget runs out.
+          </>
+        }
+        action={
+          <Link to="/playground" className="group/link">
+            <Arrow>Explore graph networks in the playground</Arrow>
+          </Link>
+        }
+      >
+        <NetworkRepairExhibit />
+      </Offer>
 
-      <section className="flex flex-wrap gap-2">
-        <Button size="sm" render={<Link to="/start" />}>
-          Quick start
-          <ArrowRightIcon className="size-3" />
-        </Button>
-        <Button variant="outline" size="sm" render={<Link to="/playground" />}>
-          Playground
-          <ArrowRightIcon className="size-3" />
-        </Button>
-        <Button variant="outline" size="sm" render={<Link to="/concepts" />}>
-          Concepts
-          <ArrowRightIcon className="size-3" />
-        </Button>
-        <Button variant="outline" size="sm" render={<Link to="/guide" />}>
-          Reference
-          <ArrowRightIcon className="size-3" />
-        </Button>
-      </section>
+      <Offer
+        id="counter"
+        eyebrow="Stateless Coordinate Hashing"
+        title="O(1) deterministic fields without stepping an RNG"
+        lead={
+          <>
+            {code("counterUnit(seed, [x, y, layer])")} hashes a seed and arbitrary integer keys directly into a
+            uniform float or 32-bit word. Stream chunks in any order, teleport a thousand cells away, and come back to
+            the exact same terrain and points of interest.
+          </>
+        }
+        action={
+          <Link to="/guide" className="group/link">
+            <Arrow>Read the Counter &amp; Rng reference</Arrow>
+          </Link>
+        }
+      >
+        <CounterFieldExhibit />
+      </Offer>
 
-      <footer className="flex items-center justify-between border-t border-border pt-6 text-xs text-muted-foreground">
-        <span className="font-mono">acausal · nightwork</span>
-        <Link
-          to="/start"
-          className="flex items-center gap-1.5 font-mono transition-colors hover:text-primary"
-        >
-          start
-          <ArrowRightIcon className="size-3" />
-        </Link>
+      <Offer
+        id="distributions"
+        eyebrow="Streams & 14 Distributions"
+        title="Explicit RNG ownership, binary snapshots, and parallel forks"
+        lead={
+          <>
+            Models hold data; callers hold state. Sample from 14 continuous and discrete distributions, capture an
+            exact binary {code("snapshot()")} at any moment, and {code("clone()")} streams to branch timelines without
+            drift.
+          </>
+        }
+        action={
+          <Link to="/concepts" className="group/link">
+            <Arrow>How determinism &amp; state snapshots work</Arrow>
+          </Link>
+        }
+      >
+        <DistributionLabExhibit />
+      </Offer>
+
+      <Offer
+        id="markov"
+        eyebrow="Markov & Weighted Models"
+        title="Blend corpora continuously and score every generated sequence"
+        lead={
+          <>
+            Train variable-order {code("Markov")} models, blend multiple corpora with arithmetic, geometric, or
+            harmonic weights, constrain outputs ({code("min")}, {code("max")}, {code("mustContain")}), and inspect
+            exact log-probability and perplexity via {code("score()")}.
+          </>
+        }
+        action={
+          <Link to="/playground" className="group/link">
+            <Arrow>Try Weighted &amp; Markov tools</Arrow>
+          </Link>
+        }
+      >
+        <MarkovBlendExhibit />
+      </Offer>
+
+      {/* Footer */}
+      <footer className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 font-mono text-xs text-muted-foreground">
+        <span>acausal · zero-dependency Rust core · MIT</span>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link to="/start" className="hover:text-foreground">
+            start
+          </Link>
+          <Link to="/concepts" className="hover:text-foreground">
+            concepts
+          </Link>
+          <Link to="/guide" className="hover:text-foreground">
+            guide
+          </Link>
+          <Link to="/playground" className="hover:text-foreground">
+            playground
+          </Link>
+          <a href="https://tessera.nightwork.dev" className="hover:text-foreground">
+            tessera
+          </a>
+          <a href="https://pin-derive.nightwork.dev" className="hover:text-foreground">
+            pin-derive
+          </a>
+        </div>
       </footer>
     </div>
   )
