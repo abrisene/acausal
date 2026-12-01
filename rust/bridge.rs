@@ -148,18 +148,22 @@ impl<'a> Reader<'a> {
             .map(|_| Ok((self.text()?, self.f64()?)))
             .collect()
     }
-    fn limits(&mut self) -> Result<Limits, Error> {
+    fn limits_opt(&mut self) -> Result<Option<Limits>, Error> {
         if !self.boolean()? {
-            return Ok(Limits::default());
+            return Ok(None);
         }
-        Ok(Limits {
+        Ok(Some(Limits {
             max_domain_size: self.u32()? as usize,
             max_variables: self.u32()? as usize,
             max_factors: self.u32()? as usize,
             max_elimination_width: self.u32()? as usize,
             max_joint_support: self.u32()? as usize,
             max_operations: self.u32()? as usize,
-        })
+        }))
+    }
+
+    fn limits(&mut self) -> Result<Limits, Error> {
+        Ok(self.limits_opt()?.unwrap_or_default())
     }
     fn finish(&self) -> Result<(), Error> {
         if self.position == self.bytes.len() {
@@ -618,12 +622,12 @@ fn dispatch(state: &mut Store, operation: u32, input: &[u8]) -> Result<Vec<u8>, 
             let id = reader.u32()?;
             let target = reader.text()?;
             let evidence = reader.assignment()?;
-            let limits = reader.limits()?;
+            let limits_override = reader.limits_opt()?;
             reader.finish()?;
             match state.resources.get(&id) {
-                Some(Resource::Model { compiled, .. }) => output.pairs(
+                Some(Resource::Model { compiled, limits }) => output.pairs(
                     &compiled
-                        .posterior(&target, &evidence, limits)?
+                        .posterior(&target, &evidence, limits_override.unwrap_or(*limits))?
                         .probabilities
                         .into_iter()
                         .collect::<Vec<_>>(),
@@ -635,10 +639,12 @@ fn dispatch(state: &mut Store, operation: u32, input: &[u8]) -> Result<Vec<u8>, 
             let id = reader.u32()?;
             let rng = reader.u32()?;
             let evidence = reader.assignment()?;
-            let limits = reader.limits()?;
+            let limits_override = reader.limits_opt()?;
             reader.finish()?;
             let assignment = state.with_rng(rng, |state, rng| match state.resources.get(&id) {
-                Some(Resource::Model { compiled, .. }) => compiled.sample(rng, &evidence, limits),
+                Some(Resource::Model { compiled, limits }) => {
+                    compiled.sample(rng, &evidence, limits_override.unwrap_or(*limits))
+                }
                 _ => Err(invalid("handle is not a conditioning model")),
             })?;
             output.assignment(&assignment);

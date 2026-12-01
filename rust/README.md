@@ -1,8 +1,10 @@
-# acausal 4
+# acausal
 
-A Rust implementation of seeded generation, weighted choices, Markov models, and finite conditioning.
+A dependency-free Rust core for seeded generation, weighted choices, Markov models, finite conditioning, stateless counter hashing, and pairwise graph networks.
 
-Models hold reusable data. A caller-owned `Rng` supplies every draw. The Rust core has no third-party dependencies, including scalr.
+Interactive docs and live WebAssembly workbench: [acausal.nightwork.dev](https://acausal.nightwork.dev).
+
+Models hold reusable data. A caller-owned `Rng` supplies every draw.
 
 ## Weighted choices
 
@@ -108,10 +110,10 @@ match net.solve(&Counter::new(7), Budget { max_decisions: 1000, max_backtracks: 
 A sample can leave a node stuck on a label that conflicts with a neighbour. `repair` mends those violations locally instead of solving the whole network again. It takes the lowest violating node's cluster of conflicts, frees every node within a radius of it (following the edges that can forbid something), pins the nodes just outside to their labels and solves that region; a pinned node that is itself in a violation is freed with it, and a region the search runs dry in grows past the node it ran dry at. The radius grows up to `max_radius` until the region solves, and every node outside the solved regions keeps its label (nodes can change a little beyond `max_radius` hops when closure or growth frees more):
 
 ```rust
-use acausal::{Counter, RepairBudget, RepairOutcome};
+use acausal::{Counter, RepairBudget, RepairOutcome, Schedule};
 
 let mut labels = net.sample(&Counter::new(7), Schedule { gibbs: 6, icm: 2 })?;
-if net.violations(&labels) > 0 {
+if net.violations(&labels)? > 0 {
     let budget = RepairBudget { max_radius: 4, max_decisions: 100_000, max_backtracks: 1_000, max_rounds: 10_000 };
     match net.repair(&labels, &Counter::new(7), budget)? {
         RepairOutcome::Repaired { labels: mended, .. } => labels = mended,
@@ -120,7 +122,6 @@ if net.violations(&labels) > 0 {
         }
     }
 }
-# Ok::<(), acausal::Error>(())
 ```
 
 A refusal is `unrepairable` (no region up to `max_radius` could be solved around that node) or `round-limit`. Each round removes one cluster's violations and adds none, so the rounds are at most the number of violating edges.
@@ -139,27 +140,23 @@ python3 scripts/build-rust-bindings.py
 
 The host packages live in `bindings/javascript` and `bindings/python`. Their private transport delegates algorithms to Rust.
 
-Rust models support generic keyed values. The Markov and conditioning binding surfaces currently use string values. JavaScript weighted tables also retain caller values through binding-owned identifiers.
+Rust models support generic keyed values. The JS and Python bindings operate over UTF-8 string values for `Weighted`, `Markov`, and `Model`.
 
 ## Verification
 
 ```sh
-cargo test --offline
-cargo clippy --offline --all-targets -- -D warnings
+cargo test
+cargo clippy --all-targets -- -D warnings
+cargo fmt --check
 node scripts/smoke-bindings.mjs
-PYTHONPATH=bindings/python python3.11 scripts/smoke-bindings.py
+PYTHONPATH=bindings/python python3 scripts/smoke-bindings.py
 ```
 
-The smoke programs exercise Rust-backed selection, state restoration, generation, conditioning, Unicode, and resource cleanup.
+The smoke programs exercise Rust-backed selection, state restoration, generation, conditioning, Unicode, graph networks, and resource cleanup.
 
-## Migration
+## Migration from v2 / v3
 
-Use `Rng` in place of `Random`/`RandomSampler`. Pass it to models explicitly instead of embedding seed or engine fields in model constructors.
-
-Use `Weighted` in place of `Distribution` and `ImmutableDistribution`. Keep raw weights, inspect probabilities, and clone explicitly when branching data.
-
-Use `Markov` in place of the mutable/immutable/batch/multidimensional class family. Bulk input and weighted transitions are ordinary operations.
-
-Use `Model` for conditioning. Application overlays and provenance are prepared outside the core. Compiled factor internals and the enumeration test oracle are private.
-
-The existing TypeScript packages remain in this worktree as reference and migration inputs. This alpha does not automatically replace deployed consumers or publish packages.
+- Use `Rng` in place of `Random` / `RandomSampler`. Pass it to models explicitly instead of embedding seed state in model constructors.
+- Use `Weighted` in place of `Distribution` and `ImmutableDistribution`. Keep raw weights, inspect probabilities, and clone explicitly when branching.
+- Use `Markov` in place of the mutable/immutable/batch class family. Bulk input and weighted transitions are ordinary operations.
+- Use `Model` for exact finite conditioning.

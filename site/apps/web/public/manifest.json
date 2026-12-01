@@ -1,0 +1,15 @@
+{
+  "short_name": "acausal",
+  "name": "acausal — seeded generation, Markov models, conditioning, and graph networks",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#0a0d12",
+  "background_color": "#0a0d12"
+}

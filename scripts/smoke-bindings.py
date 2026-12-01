@@ -50,7 +50,12 @@ with ExitStack() as stack:
     assert rng.uses() == before
     fails(lambda: weights.adjust("common", -1000))
     assert dict(weights.entries())["common"] == 60
-    corpus = json.loads((root / "fixtures/markov.json").read_text())["cases"][0]["sequences"]
+    corpus = [
+        ["the", "cat", "sat", "on", "the", "mat"],
+        ["the", "cat", "ate", "the", "fish"],
+        ["a", "dog", "sat", "on", "the", "log"],
+        ["a", "dog", "ate", "the", "bone"],
+    ]
     chain = keep(Markov(2))
     chain.learn(corpus)
     generated = chain.generate(rng,min=4,max=12,max_attempts=50)

@@ -104,7 +104,6 @@ struct Node<T: Clone + Ord> {
     prev: BTreeMap<T, f64>,
     end_weight: f64,
     start_weight: f64,
-    frequency: usize,
 }
 
 impl<T: Clone + Ord> Default for Node<T> {
@@ -114,7 +113,6 @@ impl<T: Clone + Ord> Default for Node<T> {
             prev: BTreeMap::new(),
             end_weight: 0.0,
             start_weight: 0.0,
-            frequency: 0,
         }
     }
 }
@@ -752,7 +750,6 @@ impl<T: Clone + Ord> Markov<T> {
         let node = self.nodes.entry(context.to_vec()).or_default();
         let entry = node.next.entry(next).or_insert(0.0);
         *entry += weight;
-        node.frequency = node.frequency.saturating_add(1);
         Ok(())
     }
 
@@ -764,7 +761,6 @@ impl<T: Clone + Ord> Markov<T> {
         let node = self.nodes.entry(context.to_vec()).or_default();
         let entry = node.prev.entry(prev).or_insert(0.0);
         *entry += weight;
-        node.frequency = node.frequency.saturating_add(1);
         Ok(())
     }
 
@@ -784,7 +780,6 @@ impl<T: Clone + Ord> Markov<T> {
         } else {
             node.start_weight += weight;
         }
-        node.frequency = node.frequency.saturating_add(1);
         Ok(())
     }
 

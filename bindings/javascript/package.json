@@ -1,25 +1,27 @@
 {
   "name": "acausal",
   "version": "4.0.0-alpha.2",
-  "description": "Rust-backed seeded generation, weighted choices, Markov models, and finite conditioning",
+  "description": "Rust-backed seeded RNG, weighted choices, Markov models, finite conditioning, counter hashing, and pairwise graph networks",
   "type": "module",
   "license": "Apache-2.0",
-  "author": "David Robinson",
-  "homepage": "https://github.com/abrisene/acausal",
+  "author": "Nightwork",
+  "homepage": "https://acausal.nightwork.dev",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/abrisene/acausal.git",
+    "url": "git+https://github.com/nightwork-dev/acausal.git",
     "directory": "bindings/javascript"
   },
   "bugs": {
-    "url": "https://github.com/abrisene/acausal/issues"
+    "url": "https://github.com/nightwork-dev/acausal/issues"
   },
   "keywords": [
     "random",
     "prng",
     "weighted-random",
     "markov",
+    "conditioning",
     "procedural-generation",
+    "wfc",
     "wasm",
     "rust"
   ],

@@ -112,6 +112,11 @@ impl<T: Clone + PartialEq> Weighted<T> {
             return Ok(());
         }
         validate_weight(delta)?;
+        if !(self.total_weight_unchecked() + delta).is_finite() {
+            return Err(Error::InvalidParameter(
+                "weighted total must be finite".to_string(),
+            ));
+        }
         self.entries.push((value, delta));
         Ok(())
     }

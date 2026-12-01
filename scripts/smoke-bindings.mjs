@@ -45,7 +45,12 @@ try {
   assert.throws(() => weights.adjust('common', -1000));
   assert.equal(weights.entries().find(([key]) => key === 'common')[1], 60);
 
-  const corpus = JSON.parse(await readFile(new URL('../fixtures/markov.json', import.meta.url), 'utf8')).cases[0].sequences;
+  const corpus = [
+    ['the', 'cat', 'sat', 'on', 'the', 'mat'],
+    ['the', 'cat', 'ate', 'the', 'fish'],
+    ['a', 'dog', 'sat', 'on', 'the', 'log'],
+    ['a', 'dog', 'ate', 'the', 'bone'],
+  ];
   const chain = keep(new Markov(2));
   chain.learn(corpus);
   const generated = chain.generate(rng, {min: 4, max: 12, maxAttempts: 50});

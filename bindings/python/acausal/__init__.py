@@ -8,12 +8,11 @@ context-manager exit.
 from __future__ import annotations
 
 import ctypes
-import math
 import os
 import struct
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import Any, Literal, NotRequired, TypedDict
+from typing import Any, Literal, NotRequired, TypeAlias, TypedDict
 
 ABI_VERSION = 2
 I64_MIN = -(1 << 63)
@@ -219,15 +218,6 @@ def _strategy(value: str) -> int:
         raise ValueError("strategy must be arithmetic, geometric, harmonic, max, or min") from error
 
 
-class _Limits(TypedDict, total=False):
-    max_domain_size: int
-    max_variables: int
-    max_factors: int
-    max_elimination_width: int
-    max_joint_support: int
-    max_operations: int
-
-
 def _write_limits(writer: _Writer, limits: LimitsInput | None) -> None:
     if limits is None:
         writer.u8(0)
@@ -312,7 +302,7 @@ def _find_library(library: str | os.PathLike[str] | None) -> Path:
     if library is not None:
         path = Path(library)
         if not path.is_file():
-            raise ImportError(f"ACAUSAL_LIBRARY path does not exist: {path}")
+            raise ImportError(f"acausal native library path does not exist: {path}")
         return path
     configured = os.environ.get("ACAUSAL_LIBRARY")
     if configured:
@@ -549,10 +539,8 @@ class Rng(_Resource):
         return Rng._from_handle(self._runtime, _handle(self._runtime.call(10, _Writer().u32(self._handle).finish())))
 
 
-# Keep these aliases as strings so importing the package remains possible on
-# Python 3.9, while the published package still advertises Python 3.11+.
-AssignmentInput = "Mapping[str, str] | Iterable[tuple[str, str]]"
-LimitsInput = "Mapping[str, int]"
+AssignmentInput: TypeAlias = Mapping[str, str] | Iterable[tuple[str, str]]
+LimitsInput: TypeAlias = Mapping[str, int]
 
 
 class Weighted(_Resource):

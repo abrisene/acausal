@@ -1,15 +1,17 @@
 [build-system]
-requires = ["setuptools>=68", "wheel>=0.42"]
+requires = ["setuptools>=77.0.3", "wheel>=0.42"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "acausal"
 version = "4.0.0a2"
-description = "Rust-backed seeded generation, weighted choices, Markov models, and finite conditioning"
+description = "Rust-backed seeded RNG, weighted choices, Markov models, finite conditioning, counter hashing, and pairwise graph networks"
+readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
-authors = [{ name = "David Robinson" }]
-keywords = ["random", "prng", "weighted-random", "markov", "procedural-generation", "rust"]
+license-files = ["LICENSE"]
+authors = [{ name = "Nightwork" }]
+keywords = ["random", "prng", "weighted-random", "markov", "conditioning", "procedural-generation", "rust"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
@@ -18,13 +20,15 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Topic :: Software Development :: Libraries",
-  "Typing :: Typed"
+  "Typing :: Typed",
 ]
 dependencies = []
 
 [project.urls]
-Repository = "https://github.com/abrisene/acausal"
-Issues = "https://github.com/abrisene/acausal/issues"
+Homepage = "https://acausal.nightwork.dev"
+Documentation = "https://acausal.nightwork.dev/guide"
+Repository = "https://github.com/nightwork-dev/acausal"
+Issues = "https://github.com/nightwork-dev/acausal/issues"
 
 [tool.setuptools]
 include-package-data = true

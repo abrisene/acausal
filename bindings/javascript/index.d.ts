@@ -145,7 +145,7 @@ export interface ModelDescription {
   constraints?: readonly ModelConstraint[];
   id?: string;
   revision?: string;
-  limits?: Limits;
+  limits?: Partial<Limits>;
 }
 
 export interface Posterior {
@@ -154,10 +154,10 @@ export interface Posterior {
 }
 
 export class Model {
-  constructor(description: ModelDescription, limits?: Limits);
+  constructor(description: ModelDescription, limits?: Partial<Limits>);
   static fromState(state: Bytes): Model;
-  posterior(target: string, evidence?: Assignment, limits?: Limits): Posterior;
-  sample(rng: Rng, evidence?: Assignment, limits?: Limits): Record<string, string>;
+  posterior(target: string, evidence?: Assignment, limits?: Partial<Limits>): Posterior;
+  sample(rng: Rng, evidence?: Assignment, limits?: Partial<Limits>): Record<string, string>;
   snapshot(): Uint8Array;
   clone(): Model;
   close(): void;
@@ -176,9 +176,11 @@ export interface NetworkSpec {
   counts?: ReadonlyArray<{ nodes: readonly number[]; labels: readonly number[]; min: number; max: number }>;
 }
 
+export type NetworkRefusalReason = 'unsatisfiable' | 'backtrack-limit' | 'decision-limit';
+
 export type NetworkSolution =
   | { status: 'solved'; labels: number[]; decisions: number; backtracks: number }
-  | { status: 'refused'; reason: string; node: number | null; decisions: number; backtracks: number };
+  | { status: 'refused'; reason: NetworkRefusalReason; node: number | null; decisions: number; backtracks: number };
 
 export interface RepairStats { rounds: number; decisions: number; backtracks: number; changed: number }
 
@@ -235,4 +237,4 @@ export interface AcausalApi {
   readonly AcausalError: typeof AcausalError;
 }
 
-export function init(wasmBytes?: Bytes | WebAssembly.Module | Response): Promise<AcausalApi>;
+export function init(wasmBytes?: Bytes | WebAssembly.Module | Response | URL | string): Promise<AcausalApi>;

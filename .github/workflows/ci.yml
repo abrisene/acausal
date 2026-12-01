@@ -1,31 +1,75 @@
 name: CI
 
 on:
-  push:
-    branches: [main, 'v[0-9]+.*']
   pull_request:
+  push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  ci:
+  rust-and-bindings:
+    name: Rust core, remapped bindings, JS & Python smoke
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: [18, 20, 22]
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          node-version: ${{ matrix.node-version }}
+          targets: wasm32-unknown-unknown
+          components: clippy, rustfmt
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Format, lint, and test Rust core
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+          cargo package --list
+      - name: Build remapped wasm and native bindings
+        run: python3 scripts/build-rust-bindings.py
+      - name: Verify no host paths in built binaries
+        run: |
+          ! strings bindings/javascript/acausal.wasm | grep -E '(/Users/|/home/runner)'
+          ! strings bindings/python/acausal/_native/libacausal.so | grep -E '(/Users/|/home/runner)'
+      - name: Verify JS and Python smoke parity
+        run: |
+          js_out=$(node scripts/smoke-bindings.mjs)
+          py_out=$(PYTHONPATH=bindings/python python3 scripts/smoke-bindings.py)
+          echo "JS: $js_out"
+          echo "PY: $py_out"
+          test "$js_out" = "$py_out"
+
+  site:
+    name: Interactive site typecheck, test, and build
+    needs: rust-and-bindings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run build
-      - run: pnpm run test
-      # The replay tests above run on the whole matrix and are expected to
-      # pass on all of it: the fixtures were verified bit-identical on Node
-      # 18, 20, 22 and 24 (V8 10.2 through 13.6). This gate only asks whether
-      # the COMMITTED fixtures still equal a fresh regeneration, which is a
-      # property of the source tree, not of the runtime — so it runs once.
-      - run: pnpm run fixtures:current
-        if: matrix.node-version == 22
+          cache-dependency-path: site/pnpm-lock.yaml
+      - name: Build wasm for site
+        run: python3 scripts/build-rust-bindings.py
+      - name: Install site dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: site
+      - name: Typecheck, test, and build site
+        run: |
+          pnpm --filter web typecheck
+          pnpm --filter web test
+          pnpm --filter web build
+        working-directory: site

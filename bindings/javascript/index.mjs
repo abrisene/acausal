@@ -239,12 +239,14 @@ function decodeAssignment(reader) {
 function assignmentEntries(value, name = 'assignment') {
   if (value == null) return [];
   if (value instanceof Map) return [...value.entries()].map(([key, item]) => [String(key), String(item)]);
-  if (Array.isArray(value)) return value.map((entry) => {
-    if (!Array.isArray(entry) || entry.length !== 2) throw new TypeError(`${name} entries must be [variable, value] pairs`);
-    return [String(entry[0]), String(entry[1])];
-  });
+  if (typeof value === 'object' && typeof value[Symbol.iterator] === 'function') {
+    return [...value].map((entry) => {
+      if (!Array.isArray(entry) || entry.length !== 2) throw new TypeError(`${name} entries must be [variable, value] pairs`);
+      return [String(entry[0]), String(entry[1])];
+    });
+  }
   if (typeof value === 'object') return Object.entries(value).map(([key, item]) => [key, String(item)]);
-  throw new TypeError(`${name} must be an object, Map, or entry list`);
+  throw new TypeError(`${name} must be an object, Map, or iterable of [variable, value] pairs`);
 }
 
 function writeAssignment(writer, value) {
@@ -374,6 +376,11 @@ async function bundledWasm() {
 async function wasmSource(source) {
   if (source === undefined) return bundledWasm();
   if (source instanceof WebAssembly.Module) return source;
+  if (typeof source === 'string' || source instanceof URL) {
+    const response = await fetch(source);
+    if (!response.ok) throw new Error(`cannot load WASM source from ${source}: HTTP ${response.status}`);
+    return new Uint8Array(await response.arrayBuffer());
+  }
   if ((typeof Response !== 'undefined' && source instanceof Response) || (source && typeof source.arrayBuffer === 'function' && !(source instanceof ArrayBuffer))) {
     if ('ok' in source && !source.ok) throw new Error(`cannot load WASM source: HTTP ${source.status}`);
     return new Uint8Array(await source.arrayBuffer());
@@ -530,30 +537,28 @@ function readHandle(bytes) {
 
 function weightedPairs(entries) {
   if (entries instanceof Map) return [...entries.entries()];
-  if (Array.isArray(entries)) return entries.map((entry) => {
-    if (!Array.isArray(entry) || entry.length !== 2) throw new TypeError('weighted entries must be [value, weight] pairs');
-    return [entry[0], entry[1]];
-  });
+  if (entries && typeof entries === 'object' && typeof entries[Symbol.iterator] === 'function') {
+    return [...entries].map((entry) => {
+      if (!Array.isArray(entry) || entry.length !== 2) throw new TypeError('weighted entries must be [value, weight] pairs');
+      return [entry[0], entry[1]];
+    });
+  }
   if (entries && typeof entries === 'object') return Object.entries(entries);
-  throw new TypeError('weighted entries must be an object, Map, or entry list');
+  throw new TypeError('weighted entries must be an object, Map, or iterable of [value, weight] pairs');
 }
 
-/** A mutable weighted table. String values use their exact wire identity. */
+/** A mutable weighted table over string values. */
 export class Weighted {
   constructor(entries) {
     const pairs = weightedPairs(entries);
     const engine = requireRuntime();
     const writer = new Writer().u32(asCount(pairs.length, 'weighted entry count'));
     this._values = new Map();
-    const seen = new Map();
     for (const [value, weight] of pairs) {
-      if (typeof value !== 'string') throw new TypeError('Weighted currently accepts string values');
+      if (typeof value !== 'string') throw new TypeError('Weighted accepts string values');
       if (typeof weight !== 'number') throw new TypeError('weighted values must be numbers');
       writer.text(value).f64(weight);
-      if (!seen.has(value)) {
-        seen.set(value, value);
-        this._values.set(value, value);
-      }
+      if (!this._values.has(value)) this._values.set(value, value);
     }
     registerResource(this, engine, readHandle(engine.call(20, writer.finish())));
   }

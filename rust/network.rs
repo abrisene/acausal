@@ -60,6 +60,10 @@ impl PairTable {
 
     /// A table that gives every pair the same weight.
     pub fn uniform(labels: u32, weight: u32) -> Self {
+        assert!(
+            labels <= MAX_LABELS,
+            "too many labels for a pair table (max {MAX_LABELS})"
+        );
         Self {
             labels,
             weights: vec![weight; labels as usize * labels as usize],

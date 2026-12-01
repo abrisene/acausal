@@ -2,10 +2,24 @@
 name = "acausal"
 version = "4.0.0-alpha.2"
 edition = "2024"
+rust-version = "1.88"
 license = "Apache-2.0"
-description = "Seeded generation, weighted choices, Markov models, and finite conditioning"
+description = "Seeded RNG, weighted choices, Markov models, finite conditioning, stateless counter hashing, and pairwise graph networks"
+homepage = "https://acausal.nightwork.dev"
+documentation = "https://docs.rs/acausal"
+repository = "https://github.com/nightwork-dev/acausal"
 readme = "rust/README.md"
-include = ["rust/**", "Cargo.toml", "Cargo.lock", "LICENSE", "examples/*.rs", "tests/*.rs"]
+keywords = ["random", "markov", "conditioning", "procedural-generation", "wfc"]
+categories = ["algorithms", "game-development", "mathematics", "simulation"]
+include = [
+  "/rust/**",
+  "/Cargo.toml",
+  "/LICENSE",
+  "/examples/*.rs",
+  "/examples/*.json",
+  "/tests/*.rs",
+  "/fixtures/graph.json",
+]
 
 [lib]
 path = "rust/lib.rs"

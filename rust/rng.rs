@@ -690,7 +690,7 @@ impl Rng {
                 "logistic: a must be finite and b must be finite and > 0".to_string(),
             ));
         }
-        let u = 1.0 - self.unit();
+        let u = (1.0 - self.unit()).clamp(f64::MIN_POSITIVE, 1.0 - f64::EPSILON);
         let value = a + b * (u / (1.0 - u)).ln();
         if !value.is_finite() {
             return Err(Error::InvalidParameter(
