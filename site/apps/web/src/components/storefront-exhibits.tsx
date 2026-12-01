@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
-  ArrowDownIcon,
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  ArrowUpIcon,
+  ActivityIcon,
+  CheckIcon,
+  Code2Icon,
   CompassIcon,
+  CopyIcon,
   DicesIcon,
   GitForkIcon,
+  MoveIcon,
   RotateCcwIcon,
   ShieldAlertIcon,
   SparklesIcon,
@@ -15,10 +16,17 @@ import {
 import { Button } from "@workspace/ui/components/sigil-button"
 import { Chip, ChipGroup, ChipGroupItem } from "@workspace/ui/components/chip"
 import { Slider } from "@workspace/ui/components/slider"
+import { Switch } from "@workspace/ui/components/switch"
 import { cn } from "@workspace/ui/lib/utils"
 import { ensureEngine, type AcausalEngine } from "@/lib/engine"
 import { ENCOUNTER_MODEL } from "@/components/live-workbench"
-import type { DistributionSpec, NetworkRepair, NetworkSolution, NetworkSpec } from "acausal"
+import type {
+  DistributionSpec,
+  ModelDescription,
+  NetworkRepair,
+  NetworkSolution,
+  NetworkSpec,
+} from "acausal"
 
 function useAcausalEngine() {
   const [engine, setEngine] = useState<AcausalEngine | null>(null)
@@ -35,19 +43,390 @@ function formatPct(p: number): string {
   return `${(p * 100).toFixed(1)}%`
 }
 
-// ─── 1. Hero Proof: Visual Causal Factor Graph (Exact Conditioning) ──────────
+function CodeDrawer({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <div className="relative border-t border-border bg-muted/25 p-4">
+      <button
+        type="button"
+        onClick={() => {
+          void navigator.clipboard.writeText(code)
+          setCopied(true)
+          setTimeout(() => setCopied(false), 1500)
+        }}
+        className="absolute top-3 right-3 inline-flex items-center gap-1 rounded border border-border bg-background/80 px-2 py-0.5 font-mono text-[10px] text-muted-foreground hover:text-foreground"
+      >
+        {copied ? <CheckIcon className="size-3 text-success-text" /> : <CopyIcon className="size-3" />}
+        {copied ? "copied" : "copy"}
+      </button>
+      <pre className="overflow-x-auto pr-16 font-mono text-[11.5px] leading-relaxed text-foreground/90">
+        <code>{code}</code>
+      </pre>
+    </div>
+  )
+}
 
-export function CausalGraphExhibit() {
+// ─── 1. Hero Stage: Drag-to-Pan Infinite Procedural Archipelago (Counter) ────
+
+type MapPalette = "archipelago" | "mars" | "thermal"
+
+function smoothstep(t: number): number {
+  return t * t * (3 - 2 * t)
+}
+
+function valueNoise2D(engine: AcausalEngine, seed: number, x: number, y: number, layer: number): number {
+  const ix = Math.floor(x)
+  const iy = Math.floor(y)
+  const fx = smoothstep(x - ix)
+  const fy = smoothstep(y - iy)
+  const v00 = engine.counterUnit(seed, [ix, iy, layer])
+  const v10 = engine.counterUnit(seed, [ix + 1, iy, layer])
+  const v01 = engine.counterUnit(seed, [ix, iy + 1, layer])
+  const v11 = engine.counterUnit(seed, [ix + 1, iy + 1, layer])
+  const top = v00 + (v10 - v00) * fx
+  const bot = v01 + (v11 - v01) * fx
+  return top + (bot - top) * fy
+}
+
+function sampleElevation(engine: AcausalEngine, seed: number, wx: number, wy: number): number {
+  const o1 = valueNoise2D(engine, seed, wx * 0.08, wy * 0.08, 1)
+  const o2 = valueNoise2D(engine, seed, wx * 0.18, wy * 0.18, 2)
+  const o3 = valueNoise2D(engine, seed, wx * 0.38, wy * 0.38, 3)
+  return o1 * 0.56 + o2 * 0.29 + o3 * 0.15
+}
+
+function colorForElevation(h: number, m: number, palette: MapPalette): [number, number, number] {
+  // Subtle contour band darkening every 0.08 elevation step
+  const contour = Math.abs((h * 12.5) % 1 - 0.5) > 0.45 ? 0.87 : 1.0
+
+  let rgb: [number, number, number]
+  if (palette === "mars") {
+    if (h < 0.34) rgb = [54, 30, 26]
+    else if (h < 0.48) rgb = [98, 51, 38]
+    else if (h < 0.62) rgb = [156, 82, 54]
+    else if (h < 0.76) rgb = [204, 128, 84]
+    else rgb = [242, 204, 174]
+  } else if (palette === "thermal") {
+    if (h < 0.32) rgb = [18, 24, 58]
+    else if (h < 0.48) rgb = [56, 36, 118]
+    else if (h < 0.62) rgb = [156, 48, 110]
+    else if (h < 0.76) rgb = [232, 118, 56]
+    else rgb = [252, 228, 132]
+  } else {
+    // Archipelago
+    if (h < 0.31) rgb = [17, 42, 68] // abyss
+    else if (h < 0.41) rgb = [24, 70, 102] // deep sea
+    else if (h < 0.46) rgb = [42, 112, 134] // turquoise shallows
+    else if (h < 0.495) rgb = [208, 189, 146] // sand beach
+    else if (h < 0.62) rgb = m > 0.5 ? [54, 108, 72] : [92, 128, 74] // forest / meadow
+    else if (h < 0.73) rgb = [98, 94, 86] // alpine rock
+    else rgb = [232, 236, 242] // snow peak
+  }
+
+  return [
+    Math.round(rgb[0] * contour),
+    Math.round(rgb[1] * contour),
+    Math.round(rgb[2] * contour),
+  ]
+}
+
+export function InfiniteArchipelagoHero() {
   const { engine, error } = useAcausalEngine()
-  const [evidence, setEvidence] = useState<Record<string, string>>({ encounter: "smugglers" })
+  const [seed, setSeed] = useState(42)
+  const [palette, setPalette] = useState<MapPalette>("archipelago")
+  const [origin, setOrigin] = useState({ x: 0, y: 0 })
+  const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null)
+  const [showCode, setShowCode] = useState(false)
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const dragRef = useRef<{ active: boolean; startX: number; startY: number; origX: number; origY: number }>({
+    active: false,
+    startX: 0,
+    startY: 0,
+    origX: 0,
+    origY: 0,
+  })
+
+  const GRID_W = 148
+  const GRID_H = 62
+
+  // Render high-DPI procedural world directly from stateless counterUnit()
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas || !engine) return
+    const ctx = canvas.getContext("2d")
+    if (!ctx) return
+
+    const img = ctx.createImageData(GRID_W, GRID_H)
+    const beacons: Array<{ px: number; py: number }> = []
+
+    for (let py = 0; py < GRID_H; py++) {
+      const wy = origin.y + py * 0.42
+      for (let px = 0; px < GRID_W; px++) {
+        const wx = origin.x + px * 0.42
+        const h = sampleElevation(engine, seed, wx, wy)
+        const m = valueNoise2D(engine, seed, wx * 0.1, wy * 0.1, 7)
+        const [r, g, b] = colorForElevation(h, m, palette)
+        const idx = (py * GRID_W + px) * 4
+        img.data[idx] = r
+        img.data[idx + 1] = g
+        img.data[idx + 2] = b
+        img.data[idx + 3] = 255
+
+        // Stateless landmark beacon at integer world tiles on land
+        const gx = Math.floor(wx)
+        const gy = Math.floor(wy)
+        if (
+          h > 0.5 &&
+          h < 0.7 &&
+          Math.abs(wx - (gx + 0.5)) < 0.22 &&
+          Math.abs(wy - (gy + 0.5)) < 0.22 &&
+          engine.counterUnit(seed, [gx, gy, 99]) > 0.992
+        ) {
+          beacons.push({ px, py })
+        }
+      }
+    }
+
+    // Paint into offscreen buffer then scale crisp onto canvas
+    const off = document.createElement("canvas")
+    off.width = GRID_W
+    off.height = GRID_H
+    const offCtx = off.getContext("2d")
+    if (!offCtx) return
+    offCtx.putImageData(img, 0, 0)
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const rect = canvas.getBoundingClientRect()
+    const cw = Math.max(300, Math.round(rect.width * dpr))
+    const ch = Math.max(180, Math.round(rect.height * dpr))
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw
+      canvas.height = ch
+    }
+    ctx.imageSmoothingEnabled = true
+    ctx.drawImage(off, 0, 0, cw, ch)
+
+    // Draw subtle coordinate graticule & glowing beacons
+    ctx.strokeStyle = "rgba(255,255,255,0.08)"
+    ctx.lineWidth = dpr
+    const stepX = cw / 8
+    const stepY = ch / 4
+    for (let x = stepX; x < cw; x += stepX) {
+      ctx.beginPath()
+      ctx.moveTo(x, 0)
+      ctx.lineTo(x, ch)
+      ctx.stroke()
+    }
+    for (let y = stepY; y < ch; y += stepY) {
+      ctx.beginPath()
+      ctx.moveTo(0, y)
+      ctx.lineTo(cw, y)
+      ctx.stroke()
+    }
+
+    for (const b of beacons) {
+      const bx = (b.px / GRID_W) * cw
+      const by = (b.py / GRID_H) * ch
+      ctx.beginPath()
+      ctx.arc(bx, by, 5.5 * dpr, 0, Math.PI * 2)
+      ctx.fillStyle = "rgba(251, 191, 36, 0.28)"
+      ctx.fill()
+      ctx.beginPath()
+      ctx.arc(bx, by, 2.3 * dpr, 0, Math.PI * 2)
+      ctx.fillStyle = "#fde68a"
+      ctx.fill()
+    }
+  }, [engine, seed, palette, origin])
+
+  const inspectPos = cursor ?? { x: Math.round(origin.x + 28), y: Math.round(origin.y + 12) }
+  const inspected = useMemo(() => {
+    if (!engine) return null
+    const word = engine.counterWord(seed, [inspectPos.x, inspectPos.y, 1])
+    const elev = sampleElevation(engine, seed, inspectPos.x, inspectPos.y)
+    return {
+      hex: `0x${(word >>> 0).toString(16).padStart(8, "0")}`,
+      elev,
+    }
+  }, [engine, seed, inspectPos.x, inspectPos.y])
+
+  const codeSnippet = `import { init, counterUnit, counterWord } from "acausal"
+
+await init()
+// O(1) stateless lookup at any world coordinate — zero mutable RNG state.
+// Pan to (10000, -4000) and back to (0, 0): every chunk is byte-identical.
+const elevation = counterUnit(${seed}, [${inspectPos.x}, ${inspectPos.y}, 1])
+const landmark  = counterUnit(${seed}, [${inspectPos.x}, ${inspectPos.y}, 99]) > 0.992
+const tileHash  = counterWord(${seed}, [${inspectPos.x}, ${inspectPos.y}, 1]) // ${inspected?.hex ?? "0x..."}`
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <ChipGroup
+            aria-label="Terrain palette"
+            size="xs"
+            value={[palette]}
+            onValueChange={(v) => v[0] && setPalette(v[0] as MapPalette)}
+          >
+            <ChipGroupItem value="archipelago">archipelago</ChipGroupItem>
+            <ChipGroupItem value="mars">mars topo</ChipGroupItem>
+            <ChipGroupItem value="thermal">thermal</ChipGroupItem>
+          </ChipGroup>
+          <span className="hidden font-mono text-[11px] text-muted-foreground sm:inline-flex sm:items-center sm:gap-1">
+            <MoveIcon className="size-3 text-primary" />
+            drag map to stream infinite coordinates
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() =>
+              setOrigin((o) =>
+                Math.abs(o.x) < 1 && Math.abs(o.y) < 1 ? { x: 10000, y: -4000 } : { x: 0, y: 0 },
+              )
+            }
+          >
+            <CompassIcon className="size-3" />
+            {Math.abs(origin.x) < 1 && Math.abs(origin.y) < 1 ? "teleport (10000, -4000)" : "return (0, 0)"}
+          </Button>
+          <Button size="xs" variant="outline" onClick={() => setSeed((s) => s + 1)}>
+            <DicesIcon className="size-3" />
+            seed {seed}
+          </Button>
+          <Button size="xs" variant={showCode ? "default" : "ghost"} onClick={() => setShowCode((v) => !v)}>
+            <Code2Icon className="size-3" />
+            code
+          </Button>
+        </div>
+      </div>
+
+      <div className="relative bg-background">
+        {error ? (
+          <p className="py-24 text-center font-mono text-xs text-destructive">WASM error: {error}</p>
+        ) : (
+          <canvas
+            ref={canvasRef}
+            className="block h-[260px] w-full cursor-grab active:cursor-grabbing sm:h-[320px]"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId)
+              dragRef.current = {
+                active: true,
+                startX: e.clientX,
+                startY: e.clientY,
+                origX: origin.x,
+                origY: origin.y,
+              }
+            }}
+            onPointerMove={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect()
+              const nx = (e.clientX - rect.left) / Math.max(1, rect.width)
+              const ny = (e.clientY - rect.top) / Math.max(1, rect.height)
+              setCursor({
+                x: Math.round(origin.x + nx * GRID_W * 0.42),
+                y: Math.round(origin.y + ny * GRID_H * 0.42),
+              })
+              if (!dragRef.current.active) return
+              const dx = ((e.clientX - dragRef.current.startX) / Math.max(1, rect.width)) * GRID_W * 0.42
+              const dy = ((e.clientY - dragRef.current.startY) / Math.max(1, rect.height)) * GRID_H * 0.42
+              setOrigin({
+                x: dragRef.current.origX - dx,
+                y: dragRef.current.origY - dy,
+              })
+            }}
+            onPointerUp={(e) => {
+              dragRef.current.active = false
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                e.currentTarget.releasePointerCapture(e.pointerId)
+              }
+            }}
+          />
+        )}
+
+        {/* Crisp overlay HUD */}
+        <div className="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-1.5">
+          <span className="rounded bg-background/85 px-2 py-0.5 font-mono text-[10.5px] text-foreground backdrop-blur-sm border border-border/70">
+            origin ({origin.x.toFixed(0)}, {origin.y.toFixed(0)})
+          </span>
+          <span className="rounded bg-background/85 px-2 py-0.5 font-mono text-[10.5px] text-primary backdrop-blur-sm border border-border/70">
+            0 B mutable world state
+          </span>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/20 px-4 py-2 font-mono text-[11px] text-muted-foreground">
+        <span>
+          counterWord({seed}, [{inspectPos.x}, {inspectPos.y}, 1]) ={" "}
+          <strong className="text-foreground">{inspected?.hex ?? "…"}</strong>
+        </span>
+        <span className="tabular-nums">
+          elev {inspected ? inspected.elev.toFixed(3) : "—"} · identical in Rust, JS/WASM, Python
+        </span>
+      </div>
+
+      {showCode ? <CodeDrawer code={codeSnippet} /> : null}
+    </div>
+  )
+}
+
+// ─── 2. Offer Exhibit: Exact Bayesian Triage & Counterfactuals (Model) ───────
+
+const OUTAGE_MODEL: ModelDescription = {
+  variables: [
+    { id: "deploy", domain: ["clean", "buggy"] },
+    { id: "traffic", domain: ["normal", "surge"] },
+    { id: "db_load", domain: ["ok", "saturated"] },
+    { id: "alert", domain: ["healthy", "slow_p99", "error_500"] },
+  ],
+  tables: [
+    { target: "deploy", parents: [], rows: [{ given: {}, weights: { clean: 85, buggy: 15 } }] },
+    { target: "traffic", parents: [], rows: [{ given: {}, weights: { normal: 80, surge: 20 } }] },
+    {
+      target: "db_load",
+      parents: ["deploy", "traffic"],
+      rows: [
+        { given: { deploy: "clean", traffic: "normal" }, weights: { ok: 96, saturated: 4 } },
+        { given: { deploy: "clean", traffic: "surge" }, weights: { ok: 30, saturated: 70 } },
+        { given: { deploy: "buggy", traffic: "normal" }, weights: { ok: 45, saturated: 55 } },
+        { given: { deploy: "buggy", traffic: "surge" }, weights: { ok: 8, saturated: 92 } },
+      ],
+    },
+    {
+      target: "alert",
+      parents: ["deploy", "db_load"],
+      rows: [
+        { given: { deploy: "clean", db_load: "ok" }, weights: { healthy: 97, slow_p99: 2.5, error_500: 0.5 } },
+        { given: { deploy: "clean", db_load: "saturated" }, weights: { healthy: 5, slow_p99: 75, error_500: 20 } },
+        { given: { deploy: "buggy", db_load: "ok" }, weights: { healthy: 15, slow_p99: 15, error_500: 70 } },
+        { given: { deploy: "buggy", db_load: "saturated" }, weights: { healthy: 2, slow_p99: 28, error_500: 70 } },
+      ],
+    },
+  ],
+}
+
+type ScenarioKind = "outage" | "encounter"
+
+export function BayesianTriageExhibit() {
+  const { engine } = useAcausalEngine()
+  const [scenario, setScenario] = useState<ScenarioKind>("outage")
+  const [evidence, setEvidence] = useState<Record<string, string>>({ alert: "error_500", db_load: "ok" })
   const [forbidStormPatrol, setForbidStormPatrol] = useState(true)
   const [seed, setSeed] = useState(42)
+  const [showCode, setShowCode] = useState(false)
+
+  function switchScenario(next: ScenarioKind) {
+    setScenario(next)
+    setEvidence(next === "outage" ? { alert: "error_500", db_load: "ok" } : { encounter: "smugglers" })
+  }
+
+  const desc = useMemo(() => {
+    if (scenario === "outage") return OUTAGE_MODEL
+    return forbidStormPatrol ? ENCOUNTER_MODEL : { ...ENCOUNTER_MODEL, constraints: [] }
+  }, [scenario, forbidStormPatrol])
 
   const result = useMemo(() => {
     if (!engine) return null
-    const desc = forbidStormPatrol
-      ? ENCOUNTER_MODEL
-      : { ...ENCOUNTER_MODEL, constraints: [] }
     const model = new engine.Model(desc)
     try {
       const posteriors: Record<string, Record<string, number>> = {}
@@ -57,9 +436,7 @@ export function CausalGraphExhibit() {
       const rng = new engine.Rng(seed)
       const samples: Array<Record<string, string>> = []
       try {
-        for (let i = 0; i < 3; i++) {
-          samples.push(model.sample(rng, evidence))
-        }
+        for (let i = 0; i < 3; i++) samples.push(model.sample(rng, evidence))
       } finally {
         rng.close()
       }
@@ -74,7 +451,7 @@ export function CausalGraphExhibit() {
     } finally {
       model.close()
     }
-  }, [engine, evidence, forbidStormPatrol, seed])
+  }, [engine, desc, evidence, seed])
 
   function toggleEvidence(variable: string, value: string) {
     setEvidence((prev) => {
@@ -87,258 +464,201 @@ export function CausalGraphExhibit() {
     })
   }
 
-  const weatherPinned = evidence.weather
-  const terrainPinned = evidence.terrain
-  const encounterPinned = evidence.encounter
-  const stormProb = result?.posteriors?.weather?.storm ?? 0
-  const patrolProb = result?.posteriors?.encounter?.patrol ?? 0
+  const buggyProb = result?.posteriors?.deploy?.buggy ?? 0
+  const surgeProb = result?.posteriors?.traffic?.surge ?? 0
+
+  const codeSnippet = `import { init, Model } from "acausal"
+
+await init()
+const model = new Model(${scenario === "outage" ? "outageDescription" : "encounterDescription"})
+// Exact variable elimination — no Monte Carlo noise, instant backwards inference:
+const evidence = ${JSON.stringify(evidence)}
+const rootCause = model.posterior("${scenario === "outage" ? "deploy" : "weather"}", evidence)
+// => ${JSON.stringify(result?.posteriors?.[scenario === "outage" ? "deploy" : "weather"] ?? {})}`
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2.5">
-        <div className="flex items-center gap-2 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
-          <SparklesIcon className="size-3.5 text-primary" />
-          <span>Exact variable elimination</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setForbidStormPatrol((v) => !v)}
-            className={cn(
-              "rounded border px-2 py-0.5 font-mono text-[11px] transition-colors",
-              forbidStormPatrol
-                ? "border-destructive/50 bg-destructive/10 text-destructive"
-                : "border-border text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {forbidStormPatrol ? "forbid(storm + patrol): on" : "forbid(storm + patrol): off"}
-          </button>
-          <Button variant="outline" size="xs" onClick={() => setSeed((s) => s + 1)}>
-            <DicesIcon className="size-3" />
-            seed {seed}
+        <ChipGroup
+          aria-label="Causal scenario"
+          size="xs"
+          value={[scenario]}
+          onValueChange={(v) => v[0] && switchScenario(v[0] as ScenarioKind)}
+        >
+          <ChipGroupItem value="outage">production outage triage</ChipGroupItem>
+          <ChipGroupItem value="encounter">game encounter director</ChipGroupItem>
+        </ChipGroup>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {scenario === "encounter" ? (
+            <button
+              type="button"
+              onClick={() => setForbidStormPatrol((v) => !v)}
+              className={cn(
+                "rounded border px-2 py-0.5 font-mono text-[10.5px] transition-colors",
+                forbidStormPatrol
+                  ? "border-destructive/50 bg-destructive/10 text-destructive"
+                  : "border-border text-muted-foreground hover:text-foreground",
+              )}
+            >
+              forbid(storm+patrol): {forbidStormPatrol ? "on" : "off"}
+            </button>
+          ) : (
+            <Button size="xs" variant="outline" onClick={() => setEvidence({ alert: "slow_p99", db_load: "saturated" })}>
+              slow p99 + hot DB
+            </Button>
+          )}
+          <Button size="xs" variant="ghost" onClick={() => setEvidence({})}>
+            clear pins
+          </Button>
+          <Button size="xs" variant={showCode ? "default" : "ghost"} onClick={() => setShowCode((v) => !v)}>
+            <Code2Icon className="size-3" />
+            code
           </Button>
         </div>
       </div>
 
       <div className="space-y-4 p-4">
-        {/* Causal DAG diagram */}
-        <svg viewBox="0 0 540 82" className="h-20 w-full select-none" aria-label="Causal factor graph">
-          <defs>
-            <marker id="ac-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-              <path d="M 0 1 L 7 4 L 0 7 z" className="fill-muted-foreground/70" />
-            </marker>
-          </defs>
-          {/* Directed edges */}
-          <path
-            d="M 122 30 C 175 30, 185 44, 214 44"
-            fill="none"
-            className="stroke-muted-foreground/60"
-            strokeWidth="1.5"
-            markerEnd="url(#ac-arrow)"
-          />
-          <path
-            d="M 326 44 C 355 44, 365 44, 412 44"
-            fill="none"
-            className="stroke-muted-foreground/60"
-            strokeWidth="1.5"
-            markerEnd="url(#ac-arrow)"
-          />
-          {/* Direct weather -> encounter causal arc */}
-          <path
-            d="M 122 24 C 210 6, 330 6, 412 28"
-            fill="none"
-            className={forbidStormPatrol ? "stroke-destructive/80" : "stroke-muted-foreground/40"}
-            strokeWidth={forbidStormPatrol ? 1.75 : 1.25}
-            strokeDasharray={forbidStormPatrol ? "4 3" : undefined}
-            markerEnd="url(#ac-arrow)"
-          />
-          {forbidStormPatrol ? (
-            <text
-              x="268"
-              y="13"
-              textAnchor="middle"
-              className="fill-destructive font-mono text-[10px]"
-            >
-              forbid(storm + patrol)
-            </text>
-          ) : null}
+        {/* Live conclusion banner for Incident Triage */}
+        {scenario === "outage" && result && !result.impossible ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/30 bg-primary/8 px-3 py-2 font-mono text-xs">
+            <span className="inline-flex items-center gap-2 text-foreground">
+              <ActivityIcon className="size-3.5 text-primary" />
+              Exact root-cause diagnosis:
+            </span>
+            <div className="flex flex-wrap items-center gap-3 tabular-nums">
+              <span>
+                buggy deploy <strong className="text-primary">{formatPct(buggyProb)}</strong>
+              </span>
+              <span>
+                traffic surge <strong className="text-foreground">{formatPct(surgeProb)}</strong>
+              </span>
+            </div>
+          </div>
+        ) : null}
 
-          {/* Nodes */}
-          {[
-            { id: "weather", x: 16, y: 18, pinned: weatherPinned, sub: `storm ${formatPct(stormProb)}` },
-            { id: "terrain", x: 218, y: 26, pinned: terrainPinned, sub: terrainPinned ?? "inferred" },
-            { id: "encounter", x: 418, y: 18, pinned: encounterPinned, sub: `patrol ${formatPct(patrolProb)}` },
-          ].map((n) => (
-            <g key={n.id} transform={`translate(${n.x}, ${n.y})`}>
-              <rect
-                width="106"
-                height="46"
-                rx="7"
-                className={cn(
-                  "stroke-[1.5]",
-                  n.pinned
-                    ? "fill-primary/15 stroke-primary"
-                    : "fill-muted/40 stroke-border",
-                )}
-              />
-              <text x="53" y="20" textAnchor="middle" className="fill-foreground font-mono text-[11px] font-medium">
-                {n.id}
-              </text>
-              <text
-                x="53"
-                y="35"
-                textAnchor="middle"
-                className={cn(
-                  "font-mono text-[9.5px]",
-                  n.pinned ? "fill-primary" : "fill-muted-foreground",
-                )}
-              >
-                {n.pinned ? `pin: ${n.pinned}` : n.sub}
-              </text>
-            </g>
-          ))}
-        </svg>
-
-        {error ? (
-          <p className="font-mono text-xs text-destructive">WASM error: {error}</p>
-        ) : !result ? (
-          <p className="font-mono text-xs text-muted-foreground">Loading acausal.wasm…</p>
+        {!result ? (
+          <p className="font-mono text-xs text-muted-foreground">Running variable elimination…</p>
         ) : result.impossible ? (
           <div className="flex items-center justify-between rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 font-mono text-xs text-destructive">
             <span>Zero-probability evidence: {result.message}</span>
             <Button size="xs" variant="outline" onClick={() => setEvidence({})}>
-              clear pins
+              reset
             </Button>
           </div>
         ) : (
-          <>
-            <div className="grid gap-2.5 sm:grid-cols-3">
-              {ENCOUNTER_MODEL.variables.map((v) => {
-                const probs = result.posteriors?.[v.id] ?? {}
-                const pinned = evidence[v.id]
-                return (
-                  <div key={v.id} className="space-y-1.5 rounded-md border border-border/80 bg-background/70 p-2.5">
-                    <div className="flex items-center justify-between font-mono text-[11px]">
-                      <span className="font-medium text-foreground">{v.id}</span>
-                      {pinned ? (
-                        <button
-                          type="button"
-                          onClick={() => toggleEvidence(v.id, pinned)}
-                          className="text-[10px] text-primary hover:underline"
-                        >
-                          unpin ×
-                        </button>
-                      ) : (
-                        <span className="text-[10px] text-muted-foreground">click to pin</span>
-                      )}
-                    </div>
-                    <div className="space-y-1">
-                      {v.domain.map((val) => {
-                        const p = probs[val] ?? 0
-                        const isPinned = pinned === val
-                        const blocked = p === 0 && !isPinned
-                        return (
-                          <button
-                            key={val}
-                            type="button"
-                            onClick={() => toggleEvidence(v.id, val)}
-                            className={cn(
-                              "w-full rounded px-2 py-1 text-left font-mono text-[11px] transition-colors",
-                              isPinned
-                                ? "bg-primary/15 ring-1 ring-primary"
-                                : "hover:bg-muted/70",
-                              blocked && "opacity-45",
-                            )}
-                          >
-                            <div className="flex items-center justify-between gap-1">
-                              <span className={isPinned ? "font-medium text-foreground" : "text-foreground/90"}>
-                                {val}
-                              </span>
-                              <span className="tabular-nums text-muted-foreground">{formatPct(p)}</span>
-                            </div>
-                            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-muted">
-                              <div
-                                className={cn(
-                                  "h-full rounded-full transition-all duration-200",
-                                  isPinned ? "bg-primary" : "bg-primary/65",
-                                )}
-                                style={{ width: `${Math.max(p * 100, 0)}%` }}
-                              />
-                            </div>
-                          </button>
-                        )
-                      })}
-                    </div>
+          <div className={cn("grid gap-2.5", desc.variables.length === 4 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3")}>
+            {desc.variables.map((v) => {
+              const probs = result.posteriors?.[v.id] ?? {}
+              const pinned = evidence[v.id]
+              return (
+                <div key={v.id} className="space-y-1.5 rounded-md border border-border/80 bg-background/70 p-2.5">
+                  <div className="flex items-center justify-between font-mono text-[11px]">
+                    <span className="font-medium text-foreground">{v.id}</span>
+                    {pinned ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleEvidence(v.id, pinned)}
+                        className="text-[10px] text-primary hover:underline"
+                      >
+                        pinned ×
+                      </button>
+                    ) : (
+                      <span className="text-[10px] text-muted-foreground">click to pin</span>
+                    )}
                   </div>
-                )
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 font-mono text-[11px]">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-muted-foreground">draws:</span>
-                {result.samples.map((s, idx) => (
-                  <span
-                    key={idx}
-                    className="rounded border border-border bg-muted/40 px-2 py-0.5 text-foreground/90"
-                  >
-                    {s.weather} · {s.terrain} · {s.encounter}
-                  </span>
-                ))}
-              </div>
-              {Object.keys(evidence).length > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => setEvidence({})}
-                  className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                >
-                  clear pins
-                </button>
-              ) : null}
-            </div>
-          </>
+                  <div className="space-y-1">
+                    {v.domain.map((val) => {
+                      const p = probs[val] ?? 0
+                      const isPinned = pinned === val
+                      return (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() => toggleEvidence(v.id, val)}
+                          className={cn(
+                            "w-full rounded px-2 py-1 text-left font-mono text-[11px] transition-colors",
+                            isPinned ? "bg-primary/15 ring-1 ring-primary" : "hover:bg-muted/70",
+                            p === 0 && !isPinned && "opacity-40",
+                          )}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className={isPinned ? "font-medium text-foreground" : "text-foreground/90"}>
+                              {val}
+                            </span>
+                            <span className="tabular-nums text-muted-foreground">{formatPct(p)}</span>
+                          </div>
+                          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                            <div
+                              className={cn(
+                                "h-full rounded-full transition-all duration-200",
+                                isPinned ? "bg-primary" : "bg-primary/70",
+                              )}
+                              style={{ width: `${Math.max(p * 100, 0)}%` }}
+                            />
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
         )}
+
+        {result && !result.impossible ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 font-mono text-[11px]">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-muted-foreground">posterior samples:</span>
+              {result.samples.map((s, idx) => (
+                <span key={idx} className="rounded border border-border bg-muted/40 px-2 py-0.5 text-foreground/90">
+                  {Object.values(s).join(" · ")}
+                </span>
+              ))}
+            </div>
+            <Button size="xs" variant="ghost" onClick={() => setSeed((s) => s + 1)}>
+              <DicesIcon className="size-3" />
+              seed {seed}
+            </Button>
+          </div>
+        ) : null}
       </div>
+
+      {showCode ? <CodeDrawer code={codeSnippet} /> : null}
     </div>
   )
 }
 
-// ─── 2. Offer Exhibit: Click-to-Break & Local Repair Biome Graph ─────────────
+// ─── 3. Offer Exhibit: 12×6 Illustrated Biome Map + Local Blast-Radius Repair ─
 
 const BIOMES = [
-  { name: "water", short: "W", color: "var(--chart-2)" },
-  { name: "coast", short: "C", color: "var(--chart-4)" },
-  { name: "forest", short: "F", color: "var(--chart-3)" },
-  { name: "peak", short: "P", color: "var(--chart-1)" },
+  { name: "water", fill: "#1e4b6e", stroke: "#132f47", glyph: "≈" },
+  { name: "coast", fill: "#bfa77a", stroke: "#6f5f42", glyph: "·" },
+  { name: "forest", fill: "#3e6e4d", stroke: "#22422d", glyph: "♣" },
+  { name: "peak", fill: "#8c8780", stroke: "#484542", glyph: "▲" },
 ] as const
 
-const GRID_W = 8
-const GRID_H = 5
+const MAP_W = 12
+const MAP_H = 6
 
 function buildBiomeSpec(): NetworkSpec {
-  const n = GRID_W * GRID_H
+  const n = MAP_W * MAP_H
   const edges: Array<Array<[number, number]>> = Array.from({ length: n }, () => [])
-  for (let y = 0; y < GRID_H; y++) {
-    for (let x = 0; x < GRID_W; x++) {
-      const i = y * GRID_W + x
-      if (x + 1 < GRID_W) edges[i]!.push([i + 1, 0])
+  for (let y = 0; y < MAP_H; y++) {
+    for (let x = 0; x < MAP_W; x++) {
+      const i = y * MAP_W + x
+      if (x + 1 < MAP_W) edges[i]!.push([i + 1, 0])
       if (x > 0) edges[i]!.push([i - 1, 0])
-      if (y + 1 < GRID_H) edges[i]!.push([i + GRID_W, 0])
-      if (y > 0) edges[i]!.push([i - GRID_W, 0])
+      if (y + 1 < MAP_H) edges[i]!.push([i + MAP_W, 0])
+      if (y > 0) edges[i]!.push([i - MAP_W, 0])
     }
   }
-  // 0=water, 1=coast, 2=forest, 3=peak
-  // Hard rules: water never touches forest or peak (0); coast never touches peak (0).
-  // So elevation transitions strictly: water <-> coast <-> forest <-> peak!
   const pairTable = [
-    // water -> [w, c, f, p]
-    6, 4, 0, 0,
-    // coast -> [w, c, f, p]
+    7, 4, 0, 0,
     4, 3, 5, 0,
-    // forest -> [w, c, f, p]
-    0, 5, 6, 4,
-    // peak -> [w, c, f, p]
-    0, 0, 4, 5,
+    0, 5, 7, 4,
+    0, 0, 4, 6,
   ]
   const unary: Array<Array<[number, number]>> = Array.from({ length: n }, () => [
     [0, 1],
@@ -353,8 +673,8 @@ function buildBiomeSpec(): NetworkSpec {
     tables: [pairTable],
     unary,
     counts: [
-      { nodes: allNodes, labels: [0], min: 6, max: 14 },
-      { nodes: allNodes, labels: [3], min: 5, max: 12 },
+      { nodes: allNodes, labels: [0], min: 10, max: 26 },
+      { nodes: allNodes, labels: [3], min: 8, max: 20 },
     ],
   }
 }
@@ -363,16 +683,18 @@ const BIOME_SPEC = buildBiomeSpec()
 
 export function NetworkRepairExhibit() {
   const { engine } = useAcausalEngine()
-  const [seed, setSeed] = useState(11)
-  const [brush, setBrush] = useState<number>(3) // Peak brush by default so clicking Water immediately breaks it!
+  const [seed, setSeed] = useState(14)
+  const [brush, setBrush] = useState<number>(3)
   const [labels, setLabels] = useState<number[] | null>(null)
   const [blastRadius, setBlastRadius] = useState<Set<number>>(new Set())
   const [lastRepair, setLastRepair] = useState<NetworkRepair | null>(null)
   const [refusalDemo, setRefusalDemo] = useState<NetworkSolution | null>(null)
+  const [showCode, setShowCode] = useState(false)
+  const draggingRef = useRef(false)
 
   useEffect(() => {
     if (!engine) return
-    const sol = engine.networkSolve(BIOME_SPEC, seed, { maxDecisions: 4000, maxBacktracks: 400 })
+    const sol = engine.networkSolve(BIOME_SPEC, seed, { maxDecisions: 6000, maxBacktracks: 600 })
     if (sol.status === "solved") {
       setLabels(sol.labels)
       setBlastRadius(new Set())
@@ -404,10 +726,12 @@ export function NetworkRepairExhibit() {
   }, [labels])
 
   function paintCell(idx: number) {
-    if (!labels) return
-    const next = [...labels]
-    next[idx] = brush
-    setLabels(next)
+    setLabels((prev) => {
+      if (!prev || prev[idx] === brush) return prev
+      const next = [...prev]
+      next[idx] = brush
+      return next
+    })
     setBlastRadius(new Set())
     setLastRepair(null)
     setRefusalDemo(null)
@@ -417,10 +741,10 @@ export function NetworkRepairExhibit() {
     if (!engine || !labels) return
     const before = labels
     const rep = engine.networkRepair(BIOME_SPEC, labels, seed + 101, {
-      maxRadius: 4,
-      maxDecisions: 4000,
-      maxBacktracks: 400,
-      maxRounds: 24,
+      maxRadius: 5,
+      maxDecisions: 6000,
+      maxBacktracks: 600,
+      maxRounds: 32,
     })
     setLastRepair(rep)
     setRefusalDemo(null)
@@ -434,17 +758,21 @@ export function NetworkRepairExhibit() {
     }
   }
 
-  function runTightBudget() {
-    if (!engine) return
-    const sol = engine.networkSolve(BIOME_SPEC, seed + 77, { maxDecisions: 5, maxBacktracks: 1 })
-    setRefusalDemo(sol)
-  }
+  const codeSnippet = `import { init, networkSolve, networkViolations, networkRepair } from "acausal"
+
+await init()
+const solved = networkSolve(biomeSpec, ${seed}, { maxDecisions: 6000 })
+// Designer edits a tile directly (creating local rule violations):
+solved.labels[cellIndex] = 3 // Peak next to Water -> forbidden!
+console.log(networkViolations(biomeSpec, solved.labels))
+// Heal ONLY the minimal local neighborhood while leaving the rest of the world untouched:
+const repaired = networkRepair(biomeSpec, solved.labels, ${seed + 101}, { maxRadius: 5 })`
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-mono text-[11px] text-muted-foreground">brush:</span>
+          <span className="font-mono text-[11px] text-muted-foreground">paint:</span>
           {BIOMES.map((b, i) => (
             <button
               key={b.name}
@@ -457,12 +785,13 @@ export function NetworkRepairExhibit() {
                   : "border-border text-muted-foreground hover:text-foreground",
               )}
             >
-              <span className="size-2 rounded-full" style={{ background: b.color }} />
+              <span className="size-2.5 rounded-xs" style={{ background: b.fill }} />
               {b.name}
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-1.5">
+
+        <div className="flex flex-wrap items-center gap-1.5">
           <Button
             size="xs"
             variant={violations > 0 ? "default" : "outline"}
@@ -476,18 +805,34 @@ export function NetworkRepairExhibit() {
             <DicesIcon className="size-3" />
             seed {seed}
           </Button>
-          <Button size="xs" variant="ghost" onClick={runTightBudget} title="Solve with maxDecisions: 5">
+          <Button
+            size="xs"
+            variant="ghost"
+            onClick={() => engine && setRefusalDemo(engine.networkSolve(BIOME_SPEC, seed + 77, { maxDecisions: 6 }))}
+          >
             <ShieldAlertIcon className="size-3" />
             tight budget
+          </Button>
+          <Button size="xs" variant={showCode ? "default" : "ghost"} onClick={() => setShowCode((v) => !v)}>
+            <Code2Icon className="size-3" />
+            code
           </Button>
         </div>
       </div>
 
-      <div className="space-y-3 p-4">
+      <div
+        className="space-y-3 p-4"
+        onPointerUp={() => {
+          draggingRef.current = false
+        }}
+        onPointerLeave={() => {
+          draggingRef.current = false
+        }}
+      >
         {!labels ? (
-          <p className="font-mono text-xs text-muted-foreground">Solving biome graph…</p>
+          <p className="py-12 text-center font-mono text-xs text-muted-foreground">Solving 12×6 biome graph…</p>
         ) : (
-          <div className="grid grid-cols-8 gap-1.5">
+          <div className="grid grid-cols-12 gap-1 rounded-md border border-border/70 bg-background/80 p-2 select-none">
             {labels.map((lbl, idx) => {
               const biome = BIOMES[lbl] ?? BIOMES[0]
               const isBroken = brokenCells.has(idx)
@@ -496,27 +841,25 @@ export function NetworkRepairExhibit() {
                 <button
                   key={idx}
                   type="button"
-                  onClick={() => paintCell(idx)}
-                  title={`cell ${idx}: ${biome.name} (click to paint ${BIOMES[brush]!.name})`}
-                  className={cn(
-                    "relative flex aspect-[1.35] flex-col items-center justify-center rounded-md border font-mono text-[11px] font-medium transition-all hover:scale-[1.03]",
-                    isBroken
-                      ? "border-destructive ring-2 ring-destructive/60"
-                      : inBlast
-                        ? "border-primary ring-2 ring-primary/60"
-                        : "border-border/70",
-                  )}
-                  style={{
-                    background: `color-mix(in oklch, ${biome.color} 26%, var(--background))`,
+                  onPointerDown={() => {
+                    draggingRef.current = true
+                    paintCell(idx)
                   }}
+                  onPointerEnter={() => {
+                    if (draggingRef.current) paintCell(idx)
+                  }}
+                  title={`cell ${idx}: ${biome.name} (click/drag to paint ${BIOMES[brush]!.name})`}
+                  className={cn(
+                    "relative flex aspect-square items-center justify-center rounded-[4px] border font-mono text-xs transition-all hover:scale-105",
+                    isBroken
+                      ? "z-10 border-destructive ring-2 ring-destructive/75"
+                      : inBlast
+                        ? "z-10 border-primary ring-2 ring-primary/75"
+                        : "border-black/25",
+                  )}
+                  style={{ background: biome.fill }}
                 >
-                  <span className="text-foreground">{biome.short}</span>
-                  <span className="text-[9px] text-muted-foreground">{biome.name}</span>
-                  {isBroken ? (
-                    <span className="absolute top-1 right-1 size-1.5 rounded-full bg-destructive" />
-                  ) : inBlast ? (
-                    <span className="absolute top-1 right-1 size-1.5 rounded-full bg-primary" />
-                  ) : null}
+                  <span className="text-white/85 drop-shadow-xs">{biome.glyph}</span>
                 </button>
               )
             })}
@@ -527,16 +870,16 @@ export function NetworkRepairExhibit() {
           <div className="flex flex-wrap items-center gap-2">
             {violations > 0 ? (
               <Chip tone="destructive" size="xs">
-                {violations} rule {violations === 1 ? "violation" : "violations"} — click Repair locally
+                {violations} rule {violations === 1 ? "violation" : "violations"} — hit Repair locally
               </Chip>
             ) : lastRepair?.status === "repaired" ? (
               <Chip tone="success" size="xs">
-                repaired · {lastRepair.changed} of {GRID_W * GRID_H} cells touched ({lastRepair.rounds}{" "}
-                {lastRepair.rounds === 1 ? "round" : "rounds"}, {lastRepair.decisions} decisions)
+                healed! only {lastRepair.changed} of {MAP_W * MAP_H} tiles modified ({lastRepair.rounds} rounds,{" "}
+                {lastRepair.decisions} decisions)
               </Chip>
             ) : (
               <Chip tone="muted" size="xs">
-                0 violations · click any cell to break elevation rule (water ↔ coast ↔ forest ↔ peak)
+                0 violations · click or drag across tiles to break water ↔ coast ↔ forest ↔ peak
               </Chip>
             )}
           </div>
@@ -547,159 +890,21 @@ export function NetworkRepairExhibit() {
           ) : null}
         </div>
       </div>
+
+      {showCode ? <CodeDrawer code={codeSnippet} /> : null}
     </div>
   )
 }
 
-// ─── 3. Offer Exhibit: Stateless Counter Coordinate Field ────────────────────
+// ─── 4. Offer Exhibit: Telemetry & Economy Distributions + Binary Snapshot ───
 
-const FIELD_W = 24
-const FIELD_H = 10
-
-function tileForHeight(h: number): { color: string; label: string; glyph?: string } {
-  if (h < 0.22) return { color: "var(--chart-2)", label: "deep" }
-  if (h < 0.36) return { color: "color-mix(in oklch, var(--chart-2) 55%, var(--chart-4))", label: "shallows" }
-  if (h < 0.66) return { color: "var(--chart-3)", label: "plains" }
-  if (h < 0.84) return { color: "var(--chart-4)", label: "highland" }
-  return { color: "var(--chart-1)", label: "ridge", glyph: "▲" }
-}
-
-export function CounterFieldExhibit() {
-  const { engine } = useAcausalEngine()
-  const [seed, setSeed] = useState(7)
-  const [origin, setOrigin] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
-  const [hovered, setHovered] = useState<{ x: number; y: number } | null>(null)
-
-  const cells = useMemo(() => {
-    if (!engine) return []
-    const out: Array<{
-      x: number
-      y: number
-      unit: number
-      word: number
-      poi: boolean
-    }> = []
-    for (let dy = 0; dy < FIELD_H; dy++) {
-      for (let dx = 0; dx < FIELD_W; dx++) {
-        const x = origin.x + dx
-        const y = origin.y + dy
-        // Smooth-ish value noise from 2x2 coarse corners + fine detail, all stateless via counterUnit!
-        const cx = Math.floor(x / 3)
-        const cy = Math.floor(y / 3)
-        const fx = ((x % 3) + 3) % 3 / 3
-        const fy = ((y % 3) + 3) % 3 / 3
-        const h00 = engine.counterUnit(seed, [cx, cy, 0])
-        const h10 = engine.counterUnit(seed, [cx + 1, cy, 0])
-        const h01 = engine.counterUnit(seed, [cx, cy + 1, 0])
-        const h11 = engine.counterUnit(seed, [cx + 1, cy + 1, 0])
-        const top = h00 * (1 - fx) + h10 * fx
-        const bot = h01 * (1 - fx) + h11 * fx
-        const coarse = top * (1 - fy) + bot * fy
-        const detail = engine.counterUnit(seed, [x, y, 1])
-        const unit = coarse * 0.72 + detail * 0.28
-        const word = engine.counterWord(seed, [x, y, 1])
-        const poi = engine.counterUnit(seed, [x, y, 99]) > 0.965
-        out.push({ x, y, unit, word, poi })
-      }
-    }
-    return out
-  }, [engine, seed, origin])
-
-  const inspected = useMemo(() => {
-    const target = hovered ?? { x: origin.x + 12, y: origin.y + 5 }
-    return cells.find((c) => c.x === target.x && c.y === target.y) ?? null
-  }, [cells, hovered, origin])
-
-  return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2.5">
-        <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
-          <CompassIcon className="size-3.5 text-primary" />
-          <span>
-            origin ({origin.x}, {origin.y})
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-1">
-          <Button size="icon-xs" variant="outline" aria-label="Pan west" onClick={() => setOrigin((o) => ({ x: o.x - 4, y: o.y }))}>
-            <ArrowLeftIcon className="size-3" />
-          </Button>
-          <Button size="icon-xs" variant="outline" aria-label="Pan north" onClick={() => setOrigin((o) => ({ x: o.x, y: o.y - 3 }))}>
-            <ArrowUpIcon className="size-3" />
-          </Button>
-          <Button size="icon-xs" variant="outline" aria-label="Pan south" onClick={() => setOrigin((o) => ({ x: o.x, y: o.y + 3 }))}>
-            <ArrowDownIcon className="size-3" />
-          </Button>
-          <Button size="icon-xs" variant="outline" aria-label="Pan east" onClick={() => setOrigin((o) => ({ x: o.x + 4, y: o.y }))}>
-            <ArrowRightIcon className="size-3" />
-          </Button>
-          <Button
-            size="xs"
-            variant="outline"
-            onClick={() =>
-              setOrigin((o) => (o.x === 0 && o.y === 0 ? { x: 1024, y: -400 } : { x: 0, y: 0 }))
-            }
-          >
-            {origin.x === 0 && origin.y === 0 ? "jump (1024, -400)" : "return (0, 0)"}
-          </Button>
-          <Button size="xs" variant="ghost" onClick={() => setSeed((s) => s + 1)}>
-            <DicesIcon className="size-3" />
-            seed {seed}
-          </Button>
-        </div>
-      </div>
-
-      <div className="space-y-3 p-4">
-        <div
-          className="grid gap-[2px] rounded-md border border-border/70 bg-border/40 p-1"
-          style={{ gridTemplateColumns: `repeat(${FIELD_W}, minmax(0, 1fr))` }}
-          onMouseLeave={() => setHovered(null)}
-        >
-          {cells.map((c) => {
-            const tile = tileForHeight(c.unit)
-            const active = inspected?.x === c.x && inspected?.y === c.y
-            return (
-              <div
-                key={`${c.x},${c.y}`}
-                onMouseEnter={() => setHovered({ x: c.x, y: c.y })}
-                className={cn(
-                  "flex aspect-square items-center justify-center rounded-[2px] font-mono text-[9px] select-none transition-transform",
-                  active && "z-10 scale-125 ring-1 ring-foreground",
-                )}
-                style={{
-                  background: `color-mix(in oklch, ${tile.color} ${Math.round(28 + c.unit * 48)}%, var(--background))`,
-                }}
-              >
-                {c.poi ? <span className="text-foreground">✦</span> : null}
-              </div>
-            )
-          })}
-        </div>
-
-        {inspected ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
-            <span>
-              counterWord({seed}, [{inspected.x}, {inspected.y}, 1]) ={" "}
-              <strong className="text-foreground">0x{(inspected.word >>> 0).toString(16).padStart(8, "0")}</strong>
-            </span>
-            <span className="tabular-nums">
-              elev {inspected.unit.toFixed(3)} · {tileForHeight(inspected.unit).label}
-              {inspected.poi ? " · poi" : ""}
-            </span>
-          </div>
-        ) : null}
-      </div>
-    </div>
-  )
-}
-
-// ─── 4. Offer Exhibit: 14 Distributions + Forkable Rng Snapshot ──────────────
-
-type DistKind = "beta" | "normal" | "gamma" | "poisson" | "weibull" | "logNormal"
+type DistPresetId = "beta" | "gamma" | "logNormal" | "poisson" | "weibull"
 
 const DIST_PRESETS: Record<
-  DistKind,
+  DistPresetId,
   {
     label: string
+    useCase: string
     p1Label: string
     p1Min: number
     p1Max: number
@@ -714,54 +919,58 @@ const DIST_PRESETS: Record<
   }
 > = {
   beta: {
-    label: "beta",
-    p1Label: "α",
-    p1Min: 0.4,
-    p1Max: 8,
-    p1Step: 0.2,
-    p1Default: 2.0,
-    p2Label: "β",
-    p2Min: 0.4,
-    p2Max: 8,
-    p2Step: 0.2,
-    p2Default: 5.0,
+    label: "conversion prior (beta)",
+    useCase: "A/B conversion rate belief",
+    p1Label: "successes α",
+    p1Min: 0.5,
+    p1Max: 12,
+    p1Step: 0.5,
+    p1Default: 3.0,
+    p2Label: "failures β",
+    p2Min: 0.5,
+    p2Max: 16,
+    p2Step: 0.5,
+    p2Default: 9.0,
     makeSpec: (a, b) => ({ type: "beta", alpha: a, beta: b }),
   },
-  normal: {
-    label: "normal",
-    p1Label: "mean",
-    p1Min: -5,
-    p1Max: 15,
-    p1Step: 0.5,
-    p1Default: 5,
-    p2Label: "stddev",
-    p2Min: 0.5,
-    p2Max: 5,
-    p2Step: 0.25,
-    p2Default: 2,
-    makeSpec: (a, b) => ({ type: "normal", mean: a, stddev: b }),
-  },
   gamma: {
-    label: "gamma",
-    p1Label: "shape",
+    label: "drop wait time (gamma)",
+    useCase: "Wait time until k rare events",
+    p1Label: "shape k",
     p1Min: 0.5,
     p1Max: 9,
     p1Step: 0.25,
     p1Default: 2.5,
-    p2Label: "scale",
+    p2Label: "scale θ",
     p2Min: 0.5,
     p2Max: 4,
     p2Step: 0.25,
     p2Default: 1.5,
     makeSpec: (a, b) => ({ type: "gamma", shape: a, scale: b }),
   },
+  logNormal: {
+    label: "session length (logNormal)",
+    useCase: "Right-skewed user dwell / latency",
+    p1Label: "μ",
+    p1Min: -0.5,
+    p1Max: 2,
+    p1Step: 0.1,
+    p1Default: 0.4,
+    p2Label: "σ",
+    p2Min: 0.2,
+    p2Max: 1.1,
+    p2Step: 0.05,
+    p2Default: 0.55,
+    makeSpec: (a, b) => ({ type: "logNormal", mean: a, stddev: b }),
+  },
   poisson: {
-    label: "poisson",
+    label: "API arrivals/s (poisson)",
+    useCase: "Discrete requests per interval",
     p1Label: "rate λ",
     p1Min: 1,
-    p1Max: 18,
+    p1Max: 20,
     p1Step: 0.5,
-    p1Default: 5.5,
+    p1Default: 6.5,
     p2Label: "—",
     p2Min: 0,
     p2Max: 1,
@@ -770,43 +979,30 @@ const DIST_PRESETS: Record<
     makeSpec: (a) => ({ type: "poisson", rate: a }),
   },
   weibull: {
-    label: "weibull",
-    p1Label: "shape",
+    label: "hardware wear (weibull)",
+    useCase: "Failure-rate reliability curves",
+    p1Label: "shape k",
     p1Min: 0.6,
     p1Max: 5,
     p1Step: 0.2,
-    p1Default: 1.8,
-    p2Label: "scale",
+    p1Default: 2.0,
+    p2Label: "scale λ",
     p2Min: 0.5,
     p2Max: 4,
     p2Step: 0.25,
     p2Default: 2.0,
     makeSpec: (a, b) => ({ type: "weibull", shape: a, scale: b, location: 0 }),
   },
-  logNormal: {
-    label: "logNormal",
-    p1Label: "μ",
-    p1Min: -1,
-    p1Max: 2,
-    p1Step: 0.1,
-    p1Default: 0.2,
-    p2Label: "σ",
-    p2Min: 0.15,
-    p2Max: 1.2,
-    p2Step: 0.05,
-    p2Default: 0.55,
-    makeSpec: (a, b) => ({ type: "logNormal", mean: a, stddev: b }),
-  },
 }
 
 export function DistributionLabExhibit() {
   const { engine } = useAcausalEngine()
-  const [kind, setKind] = useState<DistKind>("beta")
+  const [kind, setKind] = useState<DistPresetId>("beta")
   const [p1, setP1] = useState(DIST_PRESETS.beta.p1Default)
   const [p2, setP2] = useState(DIST_PRESETS.beta.p2Default)
   const [seed, setSeed] = useState(42)
 
-  function selectKind(next: DistKind) {
+  function selectKind(next: DistPresetId) {
     setKind(next)
     setP1(DIST_PRESETS[next].p1Default)
     setP2(DIST_PRESETS[next].p2Default)
@@ -820,7 +1016,7 @@ export function DistributionLabExhibit() {
     const rng = new engine.Rng(seed)
     const draws: number[] = []
     try {
-      for (let i = 0; i < 2400; i++) draws.push(rng.sample(spec))
+      for (let i = 0; i < 3000; i++) draws.push(rng.sample(spec))
       const snap = rng.snapshot()
       const clone = engine.Rng.fromState(snap)
       let forkA: number[] = []
@@ -835,7 +1031,7 @@ export function DistributionLabExhibit() {
       const lo = sorted[Math.floor(sorted.length * 0.01)]!
       const hi = sorted[Math.floor(sorted.length * 0.99)]!
       const span = Math.max(hi - lo, 1e-6)
-      const binCount = 32
+      const binCount = 36
       const bins = new Array<number>(binCount).fill(0)
       for (const v of draws) {
         if (v < lo || v > hi) continue
@@ -846,26 +1042,27 @@ export function DistributionLabExhibit() {
       const mean = draws.reduce((acc, v) => acc + v, 0) / draws.length
       const p50 = sorted[Math.floor(sorted.length * 0.5)]!
       const p95 = sorted[Math.floor(sorted.length * 0.95)]!
+      const p99 = sorted[Math.floor(sorted.length * 0.99)]!
       const snapHex = Array.from(snap.slice(0, 8))
         .map((b) => b.toString(16).padStart(2, "0"))
         .join("")
       const forkMatch = forkA.every((v, i) => v === forkB[i])
-      return { bins, maxBin, lo, hi, mean, p50, p95, snapBytes: snap.length, snapHex, forkA, forkMatch }
+      return { bins, maxBin, lo, hi, mean, p50, p95, p99, snapBytes: snap.length, snapHex, forkA, forkMatch }
     } finally {
       rng.close()
     }
   }, [engine, preset, p1, p2, seed])
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2.5">
         <ChipGroup
-          aria-label="Distribution"
+          aria-label="Distribution preset"
           size="xs"
           value={[kind]}
-          onValueChange={(v) => v[0] && selectKind(v[0] as DistKind)}
+          onValueChange={(v) => v[0] && selectKind(v[0] as DistPresetId)}
         >
-          {(Object.keys(DIST_PRESETS) as DistKind[]).map((k) => (
+          {(Object.keys(DIST_PRESETS) as DistPresetId[]).map((k) => (
             <ChipGroupItem key={k} value={k}>
               {DIST_PRESETS[k].label}
             </ChipGroupItem>
@@ -878,37 +1075,52 @@ export function DistributionLabExhibit() {
       </div>
 
       <div className="space-y-4 p-4">
-        {/* Live 32-bin histogram */}
-        <div className="rounded-md border border-border/70 bg-background/60 p-3">
+        <div className="rounded-md border border-border/70 bg-background/70 p-3">
           {stats ? (
             <>
-              <div className="flex h-32 items-end gap-[3px]">
-                {stats.bins.map((count, i) => (
-                  <div
-                    key={i}
-                    className="flex-1 rounded-t-xs bg-primary/80 transition-all duration-150"
-                    style={{ height: `${Math.max(2, (count / stats.maxBin) * 100)}%` }}
-                  />
-                ))}
-              </div>
-              <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-muted-foreground tabular-nums">
+              <svg viewBox="0 0 360 110" className="h-32 w-full select-none" aria-label="Distribution density histogram">
+                {stats.bins.map((count, i) => {
+                  const h = Math.max(2, (count / stats.maxBin) * 96)
+                  return (
+                    <rect
+                      key={i}
+                      x={i * 10 + 1}
+                      y={104 - h}
+                      width="8"
+                      height={h}
+                      rx="1.5"
+                      className="fill-primary/75"
+                    />
+                  )
+                })}
+                {/* Smooth density polyline overlay */}
+                <polyline
+                  fill="none"
+                  className="stroke-primary"
+                  strokeWidth="1.75"
+                  points={stats.bins
+                    .map((count, i) => `${i * 10 + 5},${(104 - (count / stats.maxBin) * 96).toFixed(1)}`)
+                    .join(" ")}
+                />
+              </svg>
+              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px] text-muted-foreground tabular-nums">
                 <span>{stats.lo.toFixed(2)}</span>
                 <span>
                   mean <strong className="text-foreground">{stats.mean.toFixed(2)}</strong> · p50{" "}
                   <strong className="text-foreground">{stats.p50.toFixed(2)}</strong> · p95{" "}
-                  <strong className="text-foreground">{stats.p95.toFixed(2)}</strong> (2,400 draws)
+                  <strong className="text-foreground">{stats.p95.toFixed(2)}</strong> · p99{" "}
+                  <strong className="text-foreground">{stats.p99.toFixed(2)}</strong>
                 </span>
                 <span>{stats.hi.toFixed(2)}</span>
               </div>
             </>
           ) : (
             <div className="flex h-32 items-center justify-center font-mono text-xs text-muted-foreground">
-              Sampling in WASM…
+              Sampling 3,000 draws in WASM…
             </div>
           )}
         </div>
 
-        {/* Sliders */}
         <div className={cn("grid gap-4", kind !== "poisson" && "sm:grid-cols-2")}>
           <div className="space-y-1.5">
             <div className="flex items-center justify-between font-mono text-[11px]">
@@ -950,12 +1162,11 @@ export function DistributionLabExhibit() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 font-mono text-[11px] text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <GitForkIcon className="size-3 text-primary" />
-              snapshot: <code className="text-foreground">{stats.snapHex}…</code> ({stats.snapBytes}B)
+              binary snapshot <code className="text-foreground">{stats.snapHex}…</code> ({stats.snapBytes}B)
             </span>
             <span className="tabular-nums">
-              fork replay:{" "}
-              <strong className="text-success-text">{stats.forkMatch ? "byte-identical" : "drift"}</strong> (
-              {stats.forkA.map((v) => v.toFixed(3)).join(", ")})
+              fork replay: <strong className="text-success-text">{stats.forkMatch ? "byte-identical" : "drift"}</strong>{" "}
+              ({stats.forkA.map((v) => v.toFixed(3)).join(", ")})
             </span>
           </div>
         ) : null}
@@ -964,7 +1175,7 @@ export function DistributionLabExhibit() {
   )
 }
 
-// ─── 5. Offer Exhibit: Blended Markov Lexicon Forge ──────────────────────────
+// ─── 5. Offer Exhibit: Blended Markov Forge + Pity-Timer Loot Simulator ──────
 
 const NORDIC_CORPUS = [
   "skjold", "fjord", "valheim", "kaldor", "heimdal", "solvik", "torgrim", "bjorn",
@@ -978,13 +1189,20 @@ const CELTIC_CORPUS = [
   "fionn", "kieran", "lloyd", "morrigan", "niamh", "orlaith", "pendaran", "tristan",
 ]
 
-export function MarkovBlendExhibit() {
+export function SequenceAndLootExhibit() {
   const { engine } = useAcausalEngine()
-  const [blend, setBlend] = useState(50) // 0 = Nordic, 100 = Celtic
+  const [mode, setMode] = useState<"markov" | "loot">("markov")
+  const [blend, setBlend] = useState(50)
   const [seed, setSeed] = useState(9)
+  const [copiedNames, setCopiedNames] = useState(false)
+
+  // Pity-timer weighted loot state
+  const [pityEnabled, setPityEnabled] = useState(true)
+  const [pulls, setPulls] = useState<string[]>([])
+  const [legendaryBonus, setLegendaryBonus] = useState(0)
 
   const generated = useMemo(() => {
-    if (!engine) return []
+    if (!engine || mode !== "markov") return []
     const a = new engine.Markov(2)
     const b = new engine.Markov(2)
     a.learn(NORDIC_CORPUS.map((w) => w.split("")))
@@ -1002,13 +1220,12 @@ export function MarkovBlendExhibit() {
     const out: Array<{ name: string; perplexity: number }> = []
     const seen = new Set<string>()
     try {
-      for (let i = 0; i < 40 && out.length < 10; i++) {
+      for (let i = 0; i < 45 && out.length < 10; i++) {
         const seq = blended.generate(rng, { min: 4, max: 9, maxAttempts: 24 })
         const name = seq.join("")
         if (name.length >= 4 && !seen.has(name)) {
           seen.add(name)
-          const score = blended.score(seq)
-          out.push({ name, perplexity: score.perplexity })
+          out.push({ name, perplexity: blended.score(seq).perplexity })
         }
       }
       return out
@@ -1018,58 +1235,164 @@ export function MarkovBlendExhibit() {
       a.close()
       b.close()
     }
-  }, [engine, blend, seed])
+  }, [engine, mode, blend, seed])
+
+  const lootProbs = useMemo(() => {
+    if (!engine) return { common: 0.6, uncommon: 0.25, rare: 0.12, legendary: 0.03 }
+    const w = new engine.Weighted({ common: 60, uncommon: 25, rare: 12, legendary: 3 })
+    try {
+      if (legendaryBonus > 0) w.adjust("legendary", legendaryBonus)
+      return w.probabilities()
+    } finally {
+      w.close()
+    }
+  }, [engine, legendaryBonus])
+
+  function pullOne() {
+    if (!engine) return
+    const w = new engine.Weighted({ common: 60, uncommon: 25, rare: 12, legendary: 3 })
+    const rng = new engine.Rng(seed + pulls.length * 31)
+    try {
+      if (legendaryBonus > 0) w.adjust("legendary", legendaryBonus)
+      const hit = w.draw(rng)
+      setPulls((prev) => [hit, ...prev].slice(0, 12))
+      if (hit === "legendary") setLegendaryBonus(0)
+      else if (pityEnabled) setLegendaryBonus((b) => b + 6)
+    } finally {
+      rng.close()
+      w.close()
+    }
+  }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2.5">
-        <span className="font-mono text-[11px] text-muted-foreground">
-          Markov.blend([nordic: {100 - blend}%, celtic: {blend}%])
-        </span>
+        <ChipGroup
+          aria-label="Tool mode"
+          size="xs"
+          value={[mode]}
+          onValueChange={(v) => v[0] && setMode(v[0] as "markov" | "loot")}
+        >
+          <ChipGroupItem value="markov">blended place-name forge</ChipGroupItem>
+          <ChipGroupItem value="loot">pity-timer loot table</ChipGroupItem>
+        </ChipGroup>
+
         <div className="flex items-center gap-1.5">
-          <Button size="xs" variant="ghost" onClick={() => setBlend(50)}>
-            <RotateCcwIcon className="size-3" />
-            50/50
-          </Button>
-          <Button size="xs" variant="outline" onClick={() => setSeed((s) => s + 1)}>
-            <DicesIcon className="size-3" />
-            seed {seed}
-          </Button>
+          {mode === "markov" ? (
+            <>
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => {
+                  void navigator.clipboard.writeText(generated.map((g) => g.name).join("\n"))
+                  setCopiedNames(true)
+                  setTimeout(() => setCopiedNames(false), 1400)
+                }}
+              >
+                {copiedNames ? <CheckIcon className="size-3 text-success-text" /> : <CopyIcon className="size-3" />}
+                {copiedNames ? "copied" : "copy list"}
+              </Button>
+              <Button size="xs" variant="outline" onClick={() => setSeed((s) => s + 1)}>
+                <DicesIcon className="size-3" />
+                seed {seed}
+              </Button>
+            </>
+          ) : (
+            <>
+              <label className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+                <Switch size="sm" checked={pityEnabled} onCheckedChange={setPityEnabled} />
+                pity (+6 wt/miss)
+              </label>
+              <Button size="xs" variant="default" onClick={pullOne}>
+                <SparklesIcon className="size-3" />
+                pull drop
+              </Button>
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => {
+                  setPulls([])
+                  setLegendaryBonus(0)
+                }}
+              >
+                <RotateCcwIcon className="size-3" />
+              </Button>
+            </>
+          )}
         </div>
       </div>
 
-      <div className="space-y-4 p-4">
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between font-mono text-[11px]">
-            <span className="text-foreground">Nordic ({100 - blend}%)</span>
-            <span className="text-foreground">Celtic ({blend}%)</span>
-          </div>
-          <Slider
-            min={0}
-            max={100}
-            step={5}
-            value={[blend]}
-            onValueChange={(v) => {
-              const next = Array.isArray(v) ? v[0] : v
-              if (typeof next === "number") setBlend(next)
-            }}
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {generated.map((item) => (
-            <div
-              key={item.name}
-              className="flex flex-col justify-between rounded-md border border-border/80 bg-background/70 px-2.5 py-2 font-mono"
-            >
-              <span className="text-xs font-medium capitalize text-foreground">{item.name}</span>
-              <span className="mt-1 text-[10px] tabular-nums text-muted-foreground">
-                ppl {Number.isFinite(item.perplexity) ? item.perplexity.toFixed(1) : "—"}
-              </span>
+      {mode === "markov" ? (
+        <div className="space-y-4 p-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between font-mono text-[11px]">
+              <span className="text-foreground">Nordic ({100 - blend}%)</span>
+              <span className="text-foreground">Celtic ({blend}%)</span>
             </div>
-          ))}
+            <Slider
+              min={0}
+              max={100}
+              step={5}
+              value={[blend]}
+              onValueChange={(v) => {
+                const next = Array.isArray(v) ? v[0] : v
+                if (typeof next === "number") setBlend(next)
+              }}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {generated.map((item) => (
+              <div
+                key={item.name}
+                className="flex flex-col justify-between rounded-md border border-border/80 bg-background/70 px-2.5 py-2 font-mono"
+              >
+                <span className="text-xs font-medium capitalize text-foreground">{item.name}</span>
+                <span className="mt-1 text-[10px] tabular-nums text-muted-foreground">
+                  ppl {Number.isFinite(item.perplexity) ? item.perplexity.toFixed(1) : "—"}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="space-y-4 p-4">
+          <div className="grid gap-2 sm:grid-cols-4">
+            {(["common", "uncommon", "rare", "legendary"] as const).map((tier) => {
+              const p = lootProbs[tier] ?? 0
+              return (
+                <div
+                  key={tier}
+                  className={cn(
+                    "space-y-1.5 rounded-md border p-2.5 font-mono",
+                    tier === "legendary" ? "border-primary/60 bg-primary/8" : "border-border/80 bg-background/70",
+                  )}
+                >
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-foreground">{tier}</span>
+                    <span className="tabular-nums text-muted-foreground">{formatPct(p)}</span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${p * 100}%` }} />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+            <span className="text-muted-foreground">recent pulls:</span>
+            {pulls.length === 0 ? (
+              <span className="text-muted-foreground">click &quot;pull drop&quot; to watch Weighted.adjust() ramp legendary odds</span>
+            ) : (
+              pulls.map((hit, i) => (
+                <Chip key={i} size="xs" tone={hit === "legendary" ? "primary" : hit === "rare" ? "success" : "muted"}>
+                  {hit}
+                </Chip>
+              ))
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

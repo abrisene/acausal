@@ -5,11 +5,11 @@ import { Button } from "@workspace/ui/components/sigil-button"
 import { ChipGroup, ChipGroupItem } from "@workspace/ui/components/chip"
 import { CommandLine } from "@workspace/ui/components/command-line"
 import {
-  CausalGraphExhibit,
-  CounterFieldExhibit,
+  BayesianTriageExhibit,
   DistributionLabExhibit,
-  MarkovBlendExhibit,
+  InfiniteArchipelagoHero,
   NetworkRepairExhibit,
+  SequenceAndLootExhibit,
 } from "@/components/storefront-exhibits"
 
 export const Route = createFileRoute("/")({
@@ -53,13 +53,11 @@ function Offer({
   return (
     <section
       id={id}
-      className="grid gap-6 border-t border-border py-12 lg:grid-cols-[minmax(0,4.5fr)_minmax(0,7.5fr)] lg:gap-12"
+      className="grid gap-6 border-t border-border py-14 lg:grid-cols-[minmax(0,4.2fr)_minmax(0,7.8fr)] lg:gap-12"
     >
       <div className="min-w-0 space-y-3">
-        <p className="font-mono text-2xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-          {eyebrow}
-        </p>
-        <h3 className="text-xl font-semibold tracking-tight text-balance">{title}</h3>
+        <p className="font-mono text-2xs font-semibold uppercase tracking-[0.12em] text-primary">{eyebrow}</p>
+        <h2 className="text-2xl font-semibold tracking-tight text-balance">{title}</h2>
         <p className="max-w-[44ch] text-[15px] leading-relaxed text-pretty text-muted-foreground">{lead}</p>
         <div className="pt-1">{action}</div>
       </div>
@@ -73,22 +71,24 @@ function HomePage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-20 sm:px-8">
-      {/* Split hero: promise + install + live causal factor graph */}
-      <section className="grid gap-10 pt-10 pb-14 sm:pt-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-12 lg:pt-16">
-        <div className="min-w-0 space-y-6">
-          <p className="font-mono text-2xs font-semibold uppercase tracking-[0.14em] text-primary">
-            Zero-dependency Rust core · WASM · Python
-          </p>
-          <h1 className="text-[2.15rem] leading-[1.06] font-semibold tracking-tight text-balance sm:text-5xl">
-            Deterministic randomness, exact inference, and graph sampling.
-          </h1>
-          <p className="max-w-[50ch] text-base leading-relaxed text-pretty text-muted-foreground sm:text-[17px]">
-            One core for seeded PRNG streams, 14 numeric distributions, stateless coordinate hashing, weighted tables,
-            blended Markov models, exact finite conditioning, and pairwise graph networks — replaying the exact same
-            draws across Rust, JavaScript, and Python.
-          </p>
+      {/* Dramatic full-width stage hero */}
+      <section className="space-y-8 pt-10 pb-14 sm:pt-14">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
+          <div className="min-w-0 space-y-4">
+            <p className="font-mono text-2xs font-semibold uppercase tracking-[0.14em] text-primary">
+              Zero-dependency Rust core · WASM · Python
+            </p>
+            <h1 className="text-[2.25rem] leading-[1.04] font-semibold tracking-tight text-balance sm:text-5xl">
+              Deterministic worlds, exact Bayesian inference, and local graph repair.
+            </h1>
+            <p className="max-w-[58ch] text-base leading-relaxed text-pretty text-muted-foreground sm:text-[17px]">
+              One zero-dependency Rust core for stateless coordinate hashing, 14 distributions, forkable PRNG streams,
+              exact finite conditioning, blended Markov sequences, and pairwise graph solving — replaying byte-identical
+              results across Rust, JavaScript/WASM, and Python.
+            </p>
+          </div>
 
-          <div className="space-y-2">
+          <div className="min-w-0 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <ChipGroup
                 aria-label="Language"
@@ -96,56 +96,70 @@ function HomePage() {
                 value={[lang]}
                 onValueChange={(v) => v[0] && setLang(v[0] as Lang)}
               >
-                <ChipGroupItem value="js">JavaScript / WASM</ChipGroupItem>
+                <ChipGroupItem value="js">JS / WASM</ChipGroupItem>
                 <ChipGroupItem value="rust">Rust</ChipGroupItem>
                 <ChipGroupItem value="python">Python</ChipGroupItem>
               </ChipGroup>
               <span className="font-mono text-[11px] text-muted-foreground">v4.0.0-alpha.2</span>
             </div>
-            <CommandLine command={INSTALL_CMD[lang]} className="max-w-xl" />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Button size="lg" className="h-10 px-5 text-[14px]" nativeButton={false} render={<Link to="/start" />}>
-              Quick start
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              className="h-10 px-5 text-[14px]"
-              nativeButton={false}
-              render={<Link to="/playground" />}
-            >
-              Open playground
-            </Button>
+            <CommandLine command={INSTALL_CMD[lang]} />
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button size="default" className="px-5" nativeButton={false} render={<Link to="/start" />}>
+                Quick start
+              </Button>
+              <Button
+                size="default"
+                variant="outline"
+                className="px-5"
+                nativeButton={false}
+                render={<Link to="/playground" />}
+              >
+                Open full playground
+              </Button>
+            </div>
           </div>
         </div>
 
-        <div className="min-w-0 space-y-2">
-          <CausalGraphExhibit />
-          <p className="font-mono text-[11px] text-muted-foreground">
-            Live {code("Model")} running in WebAssembly. Click any value — even downstream {code("encounter")} — to
-            back-propagate exact posteriors.
-          </p>
-        </div>
+        {/* Full-width live infinite procedural archipelago (Counter) */}
+        <InfiniteArchipelagoHero />
       </section>
 
       {/* Capability Offer bands */}
       <Offer
-        id="networks"
-        eyebrow="Pairwise Graph Networks"
-        title="Edit a solved world, repair only the blast radius"
+        id="conditioning"
+        eyebrow="Exact Conditioning · Model"
+        title="Pin symptoms or outcomes — propagate exact posteriors backwards"
         lead={
           <>
-            Express neighbor compatibility tables, hard forbidden pairs ({code("0")} weight), and cardinality{" "}
-            {code("counts")}. When a player or designer mutates a cell, {code("networkRepair")} re-solves only the
-            smallest local neighborhood needed to heal violations — and {code("networkSolve")} refuses honestly with a
-            typed reason when a budget runs out.
+            Whether triaging a production incident ({code("alert=error_500")} with {code("db_load=ok")} immediately
+            isolates {code("deploy=buggy")}) or directing game encounters under hard {code("forbid()")} rules,{" "}
+            {code("Model")} runs exact variable elimination in microseconds — no Monte Carlo drift, no approximation.
           </>
         }
         action={
           <Link to="/playground" className="group/link">
-            <Arrow>Explore graph networks in the playground</Arrow>
+            <Arrow>Build &amp; sample custom causal models in the playground</Arrow>
+          </Link>
+        }
+      >
+        <BayesianTriageExhibit />
+      </Offer>
+
+      <Offer
+        id="networks"
+        eyebrow="Graph Networks · networkRepair()"
+        title="Edit a solved world directly, repair only the local blast radius"
+        lead={
+          <>
+            Define neighbor compatibility tables, hard forbidden pairs ({code("0")} weight), and cardinality{" "}
+            {code("counts")}. When a player or level designer paints over tiles and breaks rules, {code("networkRepair")}
+            re-solves only the smallest local neighborhood needed to heal violations — and {code("networkSolve")}{" "}
+            refuses cleanly with a typed reason if a search budget runs out.
+          </>
+        }
+        action={
+          <Link to="/guide" className="group/link">
+            <Arrow>Read the NetworkSpec, solve &amp; repair reference</Arrow>
           </Link>
         }
       >
@@ -153,39 +167,19 @@ function HomePage() {
       </Offer>
 
       <Offer
-        id="counter"
-        eyebrow="Stateless Coordinate Hashing"
-        title="O(1) deterministic fields without stepping an RNG"
-        lead={
-          <>
-            {code("counterUnit(seed, [x, y, layer])")} hashes a seed and arbitrary integer keys directly into a
-            uniform float or 32-bit word. Stream chunks in any order, teleport a thousand cells away, and come back to
-            the exact same terrain and points of interest.
-          </>
-        }
-        action={
-          <Link to="/guide" className="group/link">
-            <Arrow>Read the Counter &amp; Rng reference</Arrow>
-          </Link>
-        }
-      >
-        <CounterFieldExhibit />
-      </Offer>
-
-      <Offer
         id="distributions"
-        eyebrow="Streams & 14 Distributions"
-        title="Explicit RNG ownership, binary snapshots, and parallel forks"
+        eyebrow="14 Distributions & Forkable Streams"
+        title="Model latency, drop rates, and priors — snapshot & fork with zero drift"
         lead={
           <>
-            Models hold data; callers hold state. Sample from 14 continuous and discrete distributions, capture an
-            exact binary {code("snapshot()")} at any moment, and {code("clone()")} streams to branch timelines without
-            drift.
+            Models hold data; callers hold state. Sample from 14 continuous and discrete distributions, serialize an
+            exact binary {code("snapshot()")} for savegames or reproducible simulations, and {code("clone()")} streams
+            to branch parallel worlds byte-for-byte.
           </>
         }
         action={
           <Link to="/concepts" className="group/link">
-            <Arrow>How determinism &amp; state snapshots work</Arrow>
+            <Arrow>How explicit Rng state &amp; cross-language replay work</Arrow>
           </Link>
         }
       >
@@ -193,23 +187,23 @@ function HomePage() {
       </Offer>
 
       <Offer
-        id="markov"
-        eyebrow="Markov & Weighted Models"
-        title="Blend corpora continuously and score every generated sequence"
+        id="sequences"
+        eyebrow="Markov & Dynamic Weighted Tables"
+        title="Blend corpora smoothly or drive pity-timer loot tables live"
         lead={
           <>
-            Train variable-order {code("Markov")} models, blend multiple corpora with arithmetic, geometric, or
-            harmonic weights, constrain outputs ({code("min")}, {code("max")}, {code("mustContain")}), and inspect
-            exact log-probability and perplexity via {code("score()")}.
+            Interpolate multiple trained {code("Markov")} corpora with {code("Markov.blend")} and inspect exact
+            perplexity via {code("score()")}, or mutate live drop odds with {code("Weighted.adjust()")} for bad-luck
+            protection and sampling without replacement.
           </>
         }
         action={
           <Link to="/playground" className="group/link">
-            <Arrow>Try Weighted &amp; Markov tools</Arrow>
+            <Arrow>Explore Weighted &amp; Markov tools in the playground</Arrow>
           </Link>
         }
       >
-        <MarkovBlendExhibit />
+        <SequenceAndLootExhibit />
       </Offer>
 
       {/* Footer */}
