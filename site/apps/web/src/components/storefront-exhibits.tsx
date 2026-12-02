@@ -434,6 +434,42 @@ const MYSTERY_MODEL: ModelDescription = {
 
 type ScenarioKind = "encounter" | "mystery"
 
+const SCENE_ART: Record<string, { src: string; title: string; subtitle: string }> = {
+  smugglers: {
+    src: "/art/scene-smugglers.webp",
+    title: "Coastal Smugglers",
+    subtitle: "Hooded contraband crew unloading crates along the fog-bound parapet",
+  },
+  patrol: {
+    src: "/art/scene-patrol.webp",
+    title: "Watch Patrol",
+    subtitle: "Armored ridge-road scouts sweeping the pass under heraldic banners",
+  },
+  beasts: {
+    src: "/art/scene-beasts.webp",
+    title: "Marsh Stalkers",
+    subtitle: "Predators shadowing the sunken stone causeway at dusk",
+  },
+  mystery: {
+    src: "/art/scene-mystery.webp",
+    title: "The Alchemist's Study",
+    subtitle: "Shattered emerald vial, broken crimson seal, and rain-streaked glass",
+  },
+}
+
+function topOutcome(probs: Record<string, number> | undefined, fallback: string): { key: string; prob: number } {
+  if (!probs) return { key: fallback, prob: 0 }
+  let bestKey = fallback
+  let bestVal = -1
+  for (const [k, v] of Object.entries(probs)) {
+    if (v > bestVal) {
+      bestVal = v
+      bestKey = k
+    }
+  }
+  return { key: bestKey, prob: Math.max(0, bestVal) }
+}
+
 export function BayesianTriageExhibit() {
   const { engine } = useAcausalEngine()
   const [scenario, setScenario] = useState<ScenarioKind>("encounter")
@@ -500,6 +536,31 @@ const evidence = ${JSON.stringify(evidence)}
 const inferred = director.posterior("${scenario === "mystery" ? "culprit" : "weather"}", evidence)
 const scene    = director.sample(rng, evidence)`
 
+  const activeBeat = useMemo(() => {
+    if (scenario === "mystery") {
+      const culprit = topOutcome(result?.posteriors?.culprit, "alchemist")
+      const method = topOutcome(result?.posteriors?.method, "poison")
+      const clue = topOutcome(result?.posteriors?.clue, "vial_shards")
+      return {
+        artKey: "mystery",
+        weather: "storm" as string,
+        badge: evidence.culprit ? `pinned culprit: ${evidence.culprit}` : `leading suspect: ${culprit.key} (${formatPct(culprit.prob)})`,
+        detail: `${method.key.replace("_", " ")} · ${clue.key.replace("_", " ")}`,
+      }
+    }
+    const enc = topOutcome(result?.posteriors?.encounter, "smugglers")
+    const wx = topOutcome(result?.posteriors?.weather, "fog")
+    const ter = topOutcome(result?.posteriors?.terrain, "coast")
+    return {
+      artKey: enc.key in SCENE_ART ? enc.key : "smugglers",
+      weather: wx.key,
+      badge: evidence.encounter ? `pinned beat: ${evidence.encounter}` : `most likely: ${enc.key} (${formatPct(enc.prob)})`,
+      detail: `${wx.key} (${formatPct(wx.prob)}) · ${ter.key}`,
+    }
+  }, [scenario, result, evidence])
+
+  const sceneArt = SCENE_ART[activeBeat.artKey] ?? SCENE_ART.smugglers!
+
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2.5">
@@ -543,8 +604,51 @@ const scene    = director.sample(rng, evidence)`
       </div>
 
       <div className="space-y-4 p-4">
-        {/* Visual Story Causal Diagram SVG */}
-        <svg viewBox="0 0 580 74" className="h-[68px] w-full select-none rounded-md border border-border/60 bg-background/70" aria-label="Story causal graph">
+        {/* Live Illustrated Scene Vignette + Causal Graph */}
+        <div className="grid gap-3 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-stretch">
+          <div className="relative overflow-hidden rounded-lg border border-border/80 bg-[#0c1017] aspect-video md:aspect-auto md:min-h-[158px]">
+            {Object.entries(SCENE_ART).map(([k, art]) => (
+              <img
+                key={k}
+                src={art.src}
+                alt={art.title}
+                className={cn(
+                  "absolute inset-0 h-full w-full object-cover transition-opacity duration-500",
+                  k === activeBeat.artKey ? "opacity-100" : "opacity-0",
+                )}
+              />
+            ))}
+            {/* Atmospheric weather wash reacts to inferred weather */}
+            <div
+              className="pointer-events-none absolute inset-0 transition-colors duration-500"
+              style={{
+                background:
+                  activeBeat.weather === "storm"
+                    ? "linear-gradient(180deg, rgba(15,23,42,0.42) 0%, rgba(15,23,42,0.18) 55%, rgba(6,10,18,0.88) 100%)"
+                    : activeBeat.weather === "fog"
+                      ? "linear-gradient(180deg, rgba(148,163,184,0.22) 0%, rgba(15,23,42,0.15) 55%, rgba(6,10,18,0.86) 100%)"
+                      : "linear-gradient(180deg, rgba(251,191,36,0.12) 0%, rgba(15,23,42,0.08) 55%, rgba(6,10,18,0.84) 100%)",
+              }}
+            />
+            <div className="absolute inset-x-0 bottom-0 p-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[10px]">
+                <span className="rounded bg-black/60 px-1.5 py-0.5 font-medium text-amber-200 backdrop-blur-xs">
+                  {activeBeat.badge}
+                </span>
+                <span className="text-slate-200/85">{activeBeat.detail}</span>
+              </div>
+              <div className="mt-1 truncate text-[11px] font-medium text-white/95">
+                {sceneArt.title} <span className="font-normal text-slate-300/85">— {sceneArt.subtitle}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between gap-2 rounded-lg border border-border/70 bg-background/70 p-3">
+            <div className="flex items-center justify-between font-mono text-[10.5px] text-muted-foreground">
+              <span>{scenario === "encounter" ? "causal story graph · click any chip below to steer" : "detective clue graph · backward inference"}</span>
+              <span className="text-primary">exact elimination</span>
+            </div>
+            <svg viewBox="0 0 580 74" className="h-[74px] w-full select-none" aria-label="Story causal graph">
           <defs>
             <marker id="st-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto">
               <path d="M 0 1 L 7 4 L 0 7 z" className="fill-primary/80" />
@@ -601,6 +705,13 @@ const scene    = director.sample(rng, evidence)`
             </>
           )}
         </svg>
+            <p className="text-[11.5px] leading-relaxed text-muted-foreground">
+              {scenario === "encounter"
+                ? "Pin a downstream beat like smugglers or patrol, and watch upstream weather and terrain odds reshape automatically — with zero impossible storm+patrol scenes."
+                : "Pin any clue discovered at the crime scene to run exact backward inference over culprit, motive, and method."}
+            </p>
+          </div>
+        </div>
 
         {!result ? (
           <p className="font-mono text-xs text-muted-foreground">Running variable elimination…</p>
