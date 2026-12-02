@@ -74,15 +74,25 @@ function smoothstep(t: number): number {
   return t * t * (3 - 2 * t)
 }
 
+const COUNTER_UNIT_SCALE = 1 / 16777216 // counterUnit returns top 24 bits in [0, 2^24)
+
+function u32(n: number): number {
+  return Math.trunc(n) >>> 0
+}
+
+function unit01(engine: AcausalEngine, seed: number, keys: readonly number[]): number {
+  return engine.counterUnit(u32(seed), keys.map(u32)) * COUNTER_UNIT_SCALE
+}
+
 function valueNoise2D(engine: AcausalEngine, seed: number, x: number, y: number, layer: number): number {
   const ix = Math.floor(x)
   const iy = Math.floor(y)
   const fx = smoothstep(x - ix)
   const fy = smoothstep(y - iy)
-  const v00 = engine.counterUnit(seed, [ix, iy, layer])
-  const v10 = engine.counterUnit(seed, [ix + 1, iy, layer])
-  const v01 = engine.counterUnit(seed, [ix, iy + 1, layer])
-  const v11 = engine.counterUnit(seed, [ix + 1, iy + 1, layer])
+  const v00 = unit01(engine, seed, [ix, iy, layer])
+  const v10 = unit01(engine, seed, [ix + 1, iy, layer])
+  const v01 = unit01(engine, seed, [ix, iy + 1, layer])
+  const v11 = unit01(engine, seed, [ix + 1, iy + 1, layer])
   const top = v00 + (v10 - v00) * fx
   const bot = v01 + (v11 - v01) * fx
   return top + (bot - top) * fy
@@ -180,7 +190,7 @@ export function InfiniteArchipelagoHero() {
           h < 0.7 &&
           Math.abs(wx - (gx + 0.5)) < 0.22 &&
           Math.abs(wy - (gy + 0.5)) < 0.22 &&
-          engine.counterUnit(seed, [gx, gy, 99]) > 0.992
+          unit01(engine, seed, [gx, gy, 99]) > 0.992
         ) {
           beacons.push({ px, py })
         }
@@ -241,7 +251,7 @@ export function InfiniteArchipelagoHero() {
   const inspectPos = cursor ?? { x: Math.round(origin.x + 28), y: Math.round(origin.y + 12) }
   const inspected = useMemo(() => {
     if (!engine) return null
-    const word = engine.counterWord(seed, [inspectPos.x, inspectPos.y, 1])
+    const word = engine.counterWord(u32(seed), [u32(inspectPos.x), u32(inspectPos.y), 1])
     const elev = sampleElevation(engine, seed, inspectPos.x, inspectPos.y)
     return {
       hex: `0x${(word >>> 0).toString(16).padStart(8, "0")}`,
@@ -253,10 +263,10 @@ export function InfiniteArchipelagoHero() {
 
 await init()
 // O(1) stateless lookup at any world coordinate — zero mutable RNG state.
-// Pan to (10000, -4000) and back to (0, 0): every chunk is byte-identical.
-const elevation = counterUnit(${seed}, [${inspectPos.x}, ${inspectPos.y}, 1])
-const landmark  = counterUnit(${seed}, [${inspectPos.x}, ${inspectPos.y}, 99]) > 0.992
-const tileHash  = counterWord(${seed}, [${inspectPos.x}, ${inspectPos.y}, 1]) // ${inspected?.hex ?? "0x..."}`
+// counterUnit returns top 24 bits in [0, 2^24); divide by 2**24 for [0, 1).
+const elevation = counterUnit(${seed}, [${inspectPos.x} >>> 0, ${inspectPos.y} >>> 0, 1]) / 16777216
+const landmark  = counterUnit(${seed}, [${inspectPos.x} >>> 0, ${inspectPos.y} >>> 0, 99]) / 16777216 > 0.992
+const tileHash  = counterWord(${seed}, [${inspectPos.x} >>> 0, ${inspectPos.y} >>> 0, 1]) // ${inspected?.hex ?? "0x..."}`
 
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
@@ -661,10 +671,10 @@ function buildBiomeSpec(): NetworkSpec {
     0, 0, 4, 6,
   ]
   const unary: Array<Array<[number, number]>> = Array.from({ length: n }, () => [
-    [0, 1],
-    [1, 1],
-    [2, 1.3],
-    [3, 1],
+    [0, 10],
+    [1, 10],
+    [2, 13],
+    [3, 10],
   ])
   const allNodes = Array.from({ length: n }, (_, i) => i)
   return {
