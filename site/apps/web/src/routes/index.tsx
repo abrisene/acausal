@@ -76,15 +76,15 @@ function HomePage() {
         <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
           <div className="min-w-0 space-y-4">
             <p className="font-mono text-2xs font-semibold uppercase tracking-[0.14em] text-primary">
-              Zero-dependency Rust core · WASM · Python
+              Procedural generation, story directors &amp; world simulation
             </p>
             <h1 className="text-[2.25rem] leading-[1.04] font-semibold tracking-tight text-balance sm:text-5xl">
-              Deterministic worlds, exact Bayesian inference, and local graph repair.
+              Living worlds that stay coherent when players poke them.
             </h1>
             <p className="max-w-[58ch] text-base leading-relaxed text-pretty text-muted-foreground sm:text-[17px]">
-              One zero-dependency Rust core for stateless coordinate hashing, 14 distributions, forkable PRNG streams,
-              exact finite conditioning, blended Markov sequences, and pairwise graph solving — replaying byte-identical
-              results across Rust, JavaScript/WASM, and Python.
+              Stream infinite worlds on demand, let narrative directors work backwards from the story beat you want,
+              repair player edits on generated maps locally, blend fantasy languages, and tune game feel curves — all
+              from one fast library in Rust, JS/WASM, and Python.
             </p>
           </div>
 
@@ -120,25 +120,26 @@ function HomePage() {
           </div>
         </div>
 
-        {/* Full-width live infinite procedural archipelago (Counter) */}
+        {/* Full-width live infinite procedural archipelago */}
         <InfiniteArchipelagoHero />
       </section>
 
       {/* Capability Offer bands */}
       <Offer
         id="conditioning"
-        eyebrow="Exact Conditioning · Model"
-        title="Pin symptoms or outcomes — propagate exact posteriors backwards"
+        eyebrow="Narrative Directors & AI Game Masters"
+        title="Pin the story beat you want — reshape the world upstream to match"
         lead={
           <>
-            Whether triaging a production incident ({code("alert=error_500")} with {code("db_load=ok")} immediately
-            isolates {code("deploy=buggy")}) or directing game encounters under hard {code("forbid()")} rules,{" "}
-            {code("Model")} runs exact variable elimination in microseconds — no Monte Carlo drift, no approximation.
+            Need the player to stumble onto <span className="text-foreground">smugglers</span> on the road, or want a
+            murder-mystery engine that updates suspect odds as clues are found? Pin any outcome or hard rule (
+            {code("forbid(storm + patrol)")}) and {code("Model")} propagates exact probabilities backwards and forwards
+            instantly.
           </>
         }
         action={
-          <Link to="/playground" className="group/link">
-            <Arrow>Build &amp; sample custom causal models in the playground</Arrow>
+          <Link to="/concepts" className="group/link">
+            <Arrow>See interactive Bayesian &amp; graph diagrams</Arrow>
           </Link>
         }
       >
@@ -147,19 +148,18 @@ function HomePage() {
 
       <Offer
         id="networks"
-        eyebrow="Graph Networks · networkRepair()"
-        title="Edit a solved world directly, repair only the local blast radius"
+        eyebrow="Self-Healing Procedural Maps"
+        title="Let players sculpt a generated map — heal only the shoreline around the edit"
         lead={
           <>
-            Define neighbor compatibility tables, hard forbidden pairs ({code("0")} weight), and cardinality{" "}
-            {code("counts")}. When a player or level designer paints over tiles and breaks rules, {code("networkRepair")}
-            re-solves only the smallest local neighborhood needed to heal violations — and {code("networkSolve")}{" "}
-            refuses cleanly with a typed reason if a search budget runs out.
+            Encode worldbuilding adjacency rules (like keeping ocean away from alpine peaks) and region counts. When a
+            player or designer paints over tiles, {code("networkRepair")} heals only the smallest local patch needed
+            instead of regenerating the whole continent.
           </>
         }
         action={
           <Link to="/guide" className="group/link">
-            <Arrow>Read the NetworkSpec, solve &amp; repair reference</Arrow>
+            <Arrow>Try live WASM recipes in the guide</Arrow>
           </Link>
         }
       >
@@ -168,18 +168,18 @@ function HomePage() {
 
       <Offer
         id="distributions"
-        eyebrow="14 Distributions & Forkable Streams"
-        title="Model latency, drop rates, and priors — snapshot & fork with zero drift"
+        eyebrow="Game Feel & Organic Variety"
+        title="Shape forest heights, loot rarity, and encounter tempo — not flat Math.random()"
         lead={
           <>
-            Models hold data; callers hold state. Sample from 14 continuous and discrete distributions, serialize an
-            exact binary {code("snapshot()")} for savegames or reproducible simulations, and {code("clone()")} streams
-            to branch parallel worlds byte-for-byte.
+            Uniform randomness feels synthetic. Pick from 14 expressive curves — LogNormal for mostly-sapling forests
+            with rare towering ancients, Beta for loot quality skew, Gamma for boss pacing, or Poisson for natural enemy
+            waves.
           </>
         }
         action={
-          <Link to="/concepts" className="group/link">
-            <Arrow>How explicit Rng state &amp; cross-language replay work</Arrow>
+          <Link to="/playground" className="group/link">
+            <Arrow>Explore all 14 distributions in the playground</Arrow>
           </Link>
         }
       >
@@ -188,18 +188,18 @@ function HomePage() {
 
       <Offer
         id="sequences"
-        eyebrow="Markov & Dynamic Weighted Tables"
-        title="Blend corpora smoothly or drive pity-timer loot tables live"
+        eyebrow="World Lexicons & Dynamic Loot Tables"
+        title="Blend regional naming styles smoothly or build pity-timer loot chests"
         lead={
           <>
-            Interpolate multiple trained {code("Markov")} corpora with {code("Markov.blend")} and inspect exact
-            perplexity via {code("score()")}, or mutate live drop odds with {code("Weighted.adjust()")} for bad-luck
-            protection and sampling without replacement.
+            Interpolate trained {code("Markov")} naming corpora smoothly across border regions (Northern Fjord ↔
+            Woodland Shire) with perplexity scoring, or adjust live drop weights with {code("Weighted.adjust()")} for
+            bad-luck protection and deck-style draws.
           </>
         }
         action={
           <Link to="/playground" className="group/link">
-            <Arrow>Explore Weighted &amp; Markov tools in the playground</Arrow>
+            <Arrow>Try Weighted &amp; Markov tools</Arrow>
           </Link>
         }
       >
@@ -208,7 +208,7 @@ function HomePage() {
 
       {/* Footer */}
       <footer className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 font-mono text-xs text-muted-foreground">
-        <span>acausal · zero-dependency Rust core · MIT</span>
+        <span>acausal · Rust · JS/WASM · Python · MIT</span>
         <div className="flex flex-wrap items-center gap-4">
           <Link to="/start" className="hover:text-foreground">
             start

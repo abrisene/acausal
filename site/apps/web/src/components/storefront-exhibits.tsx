@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
-  ActivityIcon,
   CheckIcon,
   Code2Icon,
   CompassIcon,
   CopyIcon,
   DicesIcon,
-  GitForkIcon,
   MoveIcon,
   RotateCcwIcon,
   ShieldAlertIcon,
@@ -146,6 +144,7 @@ export function InfiniteArchipelagoHero() {
   const [palette, setPalette] = useState<MapPalette>("archipelago")
   const [origin, setOrigin] = useState({ x: 0, y: 0 })
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null)
+  const [renderMs, setRenderMs] = useState<number | null>(null)
   const [showCode, setShowCode] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const dragRef = useRef<{ active: boolean; startX: number; startY: number; origX: number; origY: number }>({
@@ -165,6 +164,7 @@ export function InfiniteArchipelagoHero() {
     if (!canvas || !engine) return
     const ctx = canvas.getContext("2d")
     if (!ctx) return
+    const t0 = performance.now()
 
     const img = ctx.createImageData(GRID_W, GRID_H)
     const beacons: Array<{ px: number; py: number }> = []
@@ -246,6 +246,7 @@ export function InfiniteArchipelagoHero() {
       ctx.fillStyle = "#fde68a"
       ctx.fill()
     }
+    setRenderMs(performance.now() - t0)
   }, [engine, seed, palette, origin])
 
   const inspectPos = cursor ?? { x: Math.round(origin.x + 28), y: Math.round(origin.y + 12) }
@@ -357,22 +358,26 @@ const tileHash  = counterWord(${seed}, [${inspectPos.x} >>> 0, ${inspectPos.y} >
         {/* Crisp overlay HUD */}
         <div className="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-1.5">
           <span className="rounded bg-background/85 px-2 py-0.5 font-mono text-[10.5px] text-foreground backdrop-blur-sm border border-border/70">
-            origin ({origin.x.toFixed(0)}, {origin.y.toFixed(0)})
+            world ({origin.x.toFixed(0)}, {origin.y.toFixed(0)})
           </span>
           <span className="rounded bg-background/85 px-2 py-0.5 font-mono text-[10.5px] text-primary backdrop-blur-sm border border-border/70">
-            0 B mutable world state
+            seed {seed} · streaming on demand
           </span>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/20 px-4 py-2 font-mono text-[11px] text-muted-foreground">
         <span>
-          counterWord({seed}, [{inspectPos.x}, {inspectPos.y}, 1]) ={" "}
-          <strong className="text-foreground">{inspected?.hex ?? "…"}</strong>
+          cursor ({inspectPos.x}, {inspectPos.y}) · elevation{" "}
+          <strong className="text-foreground tabular-nums">{inspected ? inspected.elev.toFixed(2) : "—"}</strong>
+          {renderMs != null ? (
+            <>
+              {" · "}
+              <strong className="text-primary tabular-nums">{(GRID_W * GRID_H).toLocaleString()} terrain samples in {renderMs.toFixed(1)} ms</strong>
+            </>
+          ) : null}
         </span>
-        <span className="tabular-nums">
-          elev {inspected ? inspected.elev.toFixed(3) : "—"} · identical in Rust, JS/WASM, Python
-        </span>
+        <span>drag anywhere or teleport 10,000 tiles away — return to spawn and every island is still there</span>
       </div>
 
       {showCode ? <CodeDrawer code={codeSnippet} /> : null}
@@ -380,58 +385,70 @@ const tileHash  = counterWord(${seed}, [${inspectPos.x} >>> 0, ${inspectPos.y} >
   )
 }
 
-// ─── 2. Offer Exhibit: Exact Bayesian Triage & Counterfactuals (Model) ───────
+// ─── 2. Offer Exhibit: Narrative Director & Mystery Clue Engine (Model) ──────
 
-const OUTAGE_MODEL: ModelDescription = {
+const MYSTERY_MODEL: ModelDescription = {
   variables: [
-    { id: "deploy", domain: ["clean", "buggy"] },
-    { id: "traffic", domain: ["normal", "surge"] },
-    { id: "db_load", domain: ["ok", "saturated"] },
-    { id: "alert", domain: ["healthy", "slow_p99", "error_500"] },
+    { id: "culprit", domain: ["alchemist", "captain", "archivist"] },
+    { id: "motive", domain: ["debt", "vendetta", "coverup"] },
+    { id: "method", domain: ["poison", "blade", "forged_seal"] },
+    { id: "clue", domain: ["vial_shards", "muddy_boots", "wax_stamp"] },
   ],
   tables: [
-    { target: "deploy", parents: [], rows: [{ given: {}, weights: { clean: 85, buggy: 15 } }] },
-    { target: "traffic", parents: [], rows: [{ given: {}, weights: { normal: 80, surge: 20 } }] },
+    { target: "culprit", parents: [], rows: [{ given: {}, weights: { alchemist: 34, captain: 33, archivist: 33 } }] },
     {
-      target: "db_load",
-      parents: ["deploy", "traffic"],
+      target: "motive",
+      parents: ["culprit"],
       rows: [
-        { given: { deploy: "clean", traffic: "normal" }, weights: { ok: 96, saturated: 4 } },
-        { given: { deploy: "clean", traffic: "surge" }, weights: { ok: 30, saturated: 70 } },
-        { given: { deploy: "buggy", traffic: "normal" }, weights: { ok: 45, saturated: 55 } },
-        { given: { deploy: "buggy", traffic: "surge" }, weights: { ok: 8, saturated: 92 } },
+        { given: { culprit: "alchemist" }, weights: { debt: 55, vendetta: 15, coverup: 30 } },
+        { given: { culprit: "captain" }, weights: { debt: 15, vendetta: 70, coverup: 15 } },
+        { given: { culprit: "archivist" }, weights: { debt: 20, vendetta: 10, coverup: 70 } },
       ],
     },
     {
-      target: "alert",
-      parents: ["deploy", "db_load"],
+      target: "method",
+      parents: ["culprit"],
       rows: [
-        { given: { deploy: "clean", db_load: "ok" }, weights: { healthy: 97, slow_p99: 2.5, error_500: 0.5 } },
-        { given: { deploy: "clean", db_load: "saturated" }, weights: { healthy: 5, slow_p99: 75, error_500: 20 } },
-        { given: { deploy: "buggy", db_load: "ok" }, weights: { healthy: 15, slow_p99: 15, error_500: 70 } },
-        { given: { deploy: "buggy", db_load: "saturated" }, weights: { healthy: 2, slow_p99: 28, error_500: 70 } },
+        { given: { culprit: "alchemist" }, weights: { poison: 80, blade: 5, forged_seal: 15 } },
+        { given: { culprit: "captain" }, weights: { poison: 10, blade: 85, forged_seal: 5 } },
+        { given: { culprit: "archivist" }, weights: { poison: 20, blade: 10, forged_seal: 70 } },
+      ],
+    },
+    {
+      target: "clue",
+      parents: ["method", "motive"],
+      rows: [
+        { given: { method: "poison", motive: "debt" }, weights: { vial_shards: 85, muddy_boots: 10, wax_stamp: 5 } },
+        { given: { method: "poison", motive: "vendetta" }, weights: { vial_shards: 75, muddy_boots: 20, wax_stamp: 5 } },
+        { given: { method: "poison", motive: "coverup" }, weights: { vial_shards: 65, muddy_boots: 5, wax_stamp: 30 } },
+        { given: { method: "blade", motive: "debt" }, weights: { vial_shards: 5, muddy_boots: 85, wax_stamp: 10 } },
+        { given: { method: "blade", motive: "vendetta" }, weights: { vial_shards: 2, muddy_boots: 95, wax_stamp: 3 } },
+        { given: { method: "blade", motive: "coverup" }, weights: { vial_shards: 5, muddy_boots: 70, wax_stamp: 25 } },
+        { given: { method: "forged_seal", motive: "debt" }, weights: { vial_shards: 5, muddy_boots: 15, wax_stamp: 80 } },
+        { given: { method: "forged_seal", motive: "vendetta" }, weights: { vial_shards: 5, muddy_boots: 30, wax_stamp: 65 } },
+        { given: { method: "forged_seal", motive: "coverup" }, weights: { vial_shards: 3, muddy_boots: 7, wax_stamp: 90 } },
       ],
     },
   ],
 }
 
-type ScenarioKind = "outage" | "encounter"
+type ScenarioKind = "encounter" | "mystery"
 
 export function BayesianTriageExhibit() {
   const { engine } = useAcausalEngine()
-  const [scenario, setScenario] = useState<ScenarioKind>("outage")
-  const [evidence, setEvidence] = useState<Record<string, string>>({ alert: "error_500", db_load: "ok" })
+  const [scenario, setScenario] = useState<ScenarioKind>("encounter")
+  const [evidence, setEvidence] = useState<Record<string, string>>({ encounter: "smugglers" })
   const [forbidStormPatrol, setForbidStormPatrol] = useState(true)
   const [seed, setSeed] = useState(42)
   const [showCode, setShowCode] = useState(false)
 
   function switchScenario(next: ScenarioKind) {
     setScenario(next)
-    setEvidence(next === "outage" ? { alert: "error_500", db_load: "ok" } : { encounter: "smugglers" })
+    setEvidence(next === "mystery" ? { clue: "vial_shards", motive: "coverup" } : { encounter: "smugglers" })
   }
 
   const desc = useMemo(() => {
-    if (scenario === "outage") return OUTAGE_MODEL
+    if (scenario === "mystery") return MYSTERY_MODEL
     return forbidStormPatrol ? ENCOUNTER_MODEL : { ...ENCOUNTER_MODEL, constraints: [] }
   }, [scenario, forbidStormPatrol])
 
@@ -474,29 +491,26 @@ export function BayesianTriageExhibit() {
     })
   }
 
-  const buggyProb = result?.posteriors?.deploy?.buggy ?? 0
-  const surgeProb = result?.posteriors?.traffic?.surge ?? 0
-
   const codeSnippet = `import { init, Model } from "acausal"
 
 await init()
-const model = new Model(${scenario === "outage" ? "outageDescription" : "encounterDescription"})
-// Exact variable elimination — no Monte Carlo noise, instant backwards inference:
+const director = new Model(${scenario === "mystery" ? "mysteryGraph" : "encounterGraph"})
+// Pin any downstream story beat or player-discovered clue — upstream odds reshape cleanly:
 const evidence = ${JSON.stringify(evidence)}
-const rootCause = model.posterior("${scenario === "outage" ? "deploy" : "weather"}", evidence)
-// => ${JSON.stringify(result?.posteriors?.[scenario === "outage" ? "deploy" : "weather"] ?? {})}`
+const inferred = director.posterior("${scenario === "mystery" ? "culprit" : "weather"}", evidence)
+const scene    = director.sample(rng, evidence)`
 
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2.5">
         <ChipGroup
-          aria-label="Causal scenario"
+          aria-label="Story scenario"
           size="xs"
           value={[scenario]}
           onValueChange={(v) => v[0] && switchScenario(v[0] as ScenarioKind)}
         >
-          <ChipGroupItem value="outage">production outage triage</ChipGroupItem>
-          <ChipGroupItem value="encounter">game encounter director</ChipGroupItem>
+          <ChipGroupItem value="encounter">encounter director</ChipGroupItem>
+          <ChipGroupItem value="mystery">mystery clue engine</ChipGroupItem>
         </ChipGroup>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -514,8 +528,8 @@ const rootCause = model.posterior("${scenario === "outage" ? "deploy" : "weather
               forbid(storm+patrol): {forbidStormPatrol ? "on" : "off"}
             </button>
           ) : (
-            <Button size="xs" variant="outline" onClick={() => setEvidence({ alert: "slow_p99", db_load: "saturated" })}>
-              slow p99 + hot DB
+            <Button size="xs" variant="outline" onClick={() => setEvidence({ clue: "muddy_boots" })}>
+              clue: muddy boots
             </Button>
           )}
           <Button size="xs" variant="ghost" onClick={() => setEvidence({})}>
@@ -529,23 +543,64 @@ const rootCause = model.posterior("${scenario === "outage" ? "deploy" : "weather
       </div>
 
       <div className="space-y-4 p-4">
-        {/* Live conclusion banner for Incident Triage */}
-        {scenario === "outage" && result && !result.impossible ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/30 bg-primary/8 px-3 py-2 font-mono text-xs">
-            <span className="inline-flex items-center gap-2 text-foreground">
-              <ActivityIcon className="size-3.5 text-primary" />
-              Exact root-cause diagnosis:
-            </span>
-            <div className="flex flex-wrap items-center gap-3 tabular-nums">
-              <span>
-                buggy deploy <strong className="text-primary">{formatPct(buggyProb)}</strong>
-              </span>
-              <span>
-                traffic surge <strong className="text-foreground">{formatPct(surgeProb)}</strong>
-              </span>
-            </div>
-          </div>
-        ) : null}
+        {/* Visual Story Causal Diagram SVG */}
+        <svg viewBox="0 0 580 74" className="h-[68px] w-full select-none rounded-md border border-border/60 bg-background/70" aria-label="Story causal graph">
+          <defs>
+            <marker id="st-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+              <path d="M 0 1 L 7 4 L 0 7 z" className="fill-primary/80" />
+            </marker>
+          </defs>
+          {scenario === "encounter" ? (
+            <>
+              <line x1="158" y1="37" x2="218" y2="37" className="stroke-muted-foreground/60" strokeWidth="1.5" markerEnd="url(#st-arr)" />
+              <line x1="358" y1="37" x2="418" y2="37" className="stroke-muted-foreground/60" strokeWidth="1.5" markerEnd="url(#st-arr)" />
+              <path
+                d="M 158 22 C 250 4, 330 4, 418 22"
+                fill="none"
+                className={forbidStormPatrol ? "stroke-destructive/80" : "stroke-muted-foreground/40"}
+                strokeWidth="1.5"
+                strokeDasharray={forbidStormPatrol ? "4 3" : undefined}
+                markerEnd="url(#st-arr)"
+              />
+              {forbidStormPatrol ? (
+                <text x="290" y="13" textAnchor="middle" className="fill-destructive font-mono text-[9.5px]">
+                  rule: no patrol in storms
+                </text>
+              ) : null}
+              {[
+                { id: "weather", x: 24, sub: evidence.weather ? `pin: ${evidence.weather}` : "upstream cause" },
+                { id: "terrain", x: 224, sub: evidence.terrain ? `pin: ${evidence.terrain}` : "setting" },
+                { id: "encounter", x: 424, sub: evidence.encounter ? `pin: ${evidence.encounter}` : "story beat" },
+              ].map((n) => (
+                <g key={n.id} transform={`translate(${n.x}, 18)`}>
+                  <rect width="132" height="38" rx="7" className={cn("stroke-[1.3]", evidence[n.id] ? "fill-primary/15 stroke-primary" : "fill-card stroke-border")} />
+                  <text x="66" y="16" textAnchor="middle" className="fill-foreground font-mono text-[10.5px] font-medium">{n.id}</text>
+                  <text x="66" y="30" textAnchor="middle" className={cn("font-mono text-[9px]", evidence[n.id] ? "fill-primary" : "fill-muted-foreground")}>{n.sub}</text>
+                </g>
+              ))}
+            </>
+          ) : (
+            <>
+              <line x1="138" y1="37" x2="162" y2="37" className="stroke-primary/65" strokeWidth="1.4" markerEnd="url(#st-arr)" />
+              <line x1="278" y1="37" x2="302" y2="37" className="stroke-primary/65" strokeWidth="1.4" markerEnd="url(#st-arr)" />
+              <line x1="418" y1="37" x2="442" y2="37" className="stroke-primary/65" strokeWidth="1.4" markerEnd="url(#st-arr)" />
+              {[
+                { id: "culprit", x: 22 },
+                { id: "motive", x: 164 },
+                { id: "method", x: 304 },
+                { id: "clue", x: 444 },
+              ].map((n) => (
+                <g key={n.id} transform={`translate(${n.x}, 18)`}>
+                  <rect width="114" height="38" rx="7" className={cn("stroke-[1.3]", evidence[n.id] ? "fill-primary/15 stroke-primary" : "fill-card stroke-border")} />
+                  <text x="57" y="16" textAnchor="middle" className="fill-foreground font-mono text-[10.5px] font-medium">{n.id}</text>
+                  <text x="57" y="30" textAnchor="middle" className={cn("font-mono text-[9px]", evidence[n.id] ? "fill-primary" : "fill-muted-foreground")}>
+                    {evidence[n.id] ? `pin: ${evidence[n.id]}` : "inferred"}
+                  </text>
+                </g>
+              ))}
+            </>
+          )}
+        </svg>
 
         {!result ? (
           <p className="font-mono text-xs text-muted-foreground">Running variable elimination…</p>
@@ -906,9 +961,9 @@ const repaired = networkRepair(biomeSpec, solved.labels, ${seed + 101}, { maxRad
   )
 }
 
-// ─── 4. Offer Exhibit: Telemetry & Economy Distributions + Binary Snapshot ───
+// ─── 4. Offer Exhibit: Game Feel & Procedural World Curves (14 Distributions) ─
 
-type DistPresetId = "beta" | "gamma" | "logNormal" | "poisson" | "weibull"
+type DistPresetId = "logNormal" | "normal" | "beta" | "gamma" | "poisson"
 
 const DIST_PRESETS: Record<
   DistPresetId,
@@ -928,59 +983,74 @@ const DIST_PRESETS: Record<
     makeSpec: (a: number, b: number) => DistributionSpec
   }
 > = {
+  logNormal: {
+    label: "forest tree heights",
+    useCase: "Mostly saplings, occasional towering ancients (logNormal)",
+    p1Label: "median height μ",
+    p1Min: 0.1,
+    p1Max: 1.6,
+    p1Step: 0.1,
+    p1Default: 0.6,
+    p2Label: "variety σ",
+    p2Min: 0.15,
+    p2Max: 0.9,
+    p2Step: 0.05,
+    p2Default: 0.45,
+    makeSpec: (a, b) => ({ type: "logNormal", mean: a, stddev: b }),
+  },
+  normal: {
+    label: "weapon damage roll",
+    useCase: "Crisp bell-curve spread around base attack (normal)",
+    p1Label: "base damage",
+    p1Min: 20,
+    p1Max: 120,
+    p1Step: 5,
+    p1Default: 60,
+    p2Label: "spread σ",
+    p2Min: 2,
+    p2Max: 25,
+    p2Step: 1,
+    p2Default: 9,
+    makeSpec: (a, b) => ({ type: "normal", mean: a, stddev: b }),
+  },
   beta: {
-    label: "conversion prior (beta)",
-    useCase: "A/B conversion rate belief",
-    p1Label: "successes α",
+    label: "loot quality skew",
+    useCase: "Continuous 0..1 item quality biased toward common or mythic (beta)",
+    p1Label: "high-tier pull α",
     p1Min: 0.5,
-    p1Max: 12,
+    p1Max: 10,
     p1Step: 0.5,
-    p1Default: 3.0,
-    p2Label: "failures β",
+    p1Default: 2.0,
+    p2Label: "low-tier pull β",
     p2Min: 0.5,
-    p2Max: 16,
+    p2Max: 12,
     p2Step: 0.5,
-    p2Default: 9.0,
+    p2Default: 6.0,
     makeSpec: (a, b) => ({ type: "beta", alpha: a, beta: b }),
   },
   gamma: {
-    label: "drop wait time (gamma)",
-    useCase: "Wait time until k rare events",
-    p1Label: "shape k",
+    label: "boss encounter pacing",
+    useCase: "Wait time until rare events without feeling flat (gamma)",
+    p1Label: "tension shape k",
     p1Min: 0.5,
-    p1Max: 9,
+    p1Max: 8,
     p1Step: 0.25,
     p1Default: 2.5,
-    p2Label: "scale θ",
+    p2Label: "tempo scale θ",
     p2Min: 0.5,
     p2Max: 4,
     p2Step: 0.25,
     p2Default: 1.5,
     makeSpec: (a, b) => ({ type: "gamma", shape: a, scale: b }),
   },
-  logNormal: {
-    label: "session length (logNormal)",
-    useCase: "Right-skewed user dwell / latency",
-    p1Label: "μ",
-    p1Min: -0.5,
-    p1Max: 2,
-    p1Step: 0.1,
-    p1Default: 0.4,
-    p2Label: "σ",
-    p2Min: 0.2,
-    p2Max: 1.1,
-    p2Step: 0.05,
-    p2Default: 0.55,
-    makeSpec: (a, b) => ({ type: "logNormal", mean: a, stddev: b }),
-  },
   poisson: {
-    label: "API arrivals/s (poisson)",
-    useCase: "Discrete requests per interval",
-    p1Label: "rate λ",
+    label: "enemy wave clusters",
+    useCase: "Bursty natural spawn counts per room or wave (poisson)",
+    p1Label: "avg spawns λ",
     p1Min: 1,
-    p1Max: 20,
+    p1Max: 18,
     p1Step: 0.5,
-    p1Default: 6.5,
+    p1Default: 5.5,
     p2Label: "—",
     p2Min: 0,
     p2Max: 1,
@@ -988,28 +1058,13 @@ const DIST_PRESETS: Record<
     p2Default: 0,
     makeSpec: (a) => ({ type: "poisson", rate: a }),
   },
-  weibull: {
-    label: "hardware wear (weibull)",
-    useCase: "Failure-rate reliability curves",
-    p1Label: "shape k",
-    p1Min: 0.6,
-    p1Max: 5,
-    p1Step: 0.2,
-    p1Default: 2.0,
-    p2Label: "scale λ",
-    p2Min: 0.5,
-    p2Max: 4,
-    p2Step: 0.25,
-    p2Default: 2.0,
-    makeSpec: (a, b) => ({ type: "weibull", shape: a, scale: b, location: 0 }),
-  },
 }
 
 export function DistributionLabExhibit() {
   const { engine } = useAcausalEngine()
-  const [kind, setKind] = useState<DistPresetId>("beta")
-  const [p1, setP1] = useState(DIST_PRESETS.beta.p1Default)
-  const [p2, setP2] = useState(DIST_PRESETS.beta.p2Default)
+  const [kind, setKind] = useState<DistPresetId>("logNormal")
+  const [p1, setP1] = useState(DIST_PRESETS.logNormal.p1Default)
+  const [p2, setP2] = useState(DIST_PRESETS.logNormal.p2Default)
   const [seed, setSeed] = useState(42)
 
   function selectKind(next: DistPresetId) {
@@ -1026,17 +1081,7 @@ export function DistributionLabExhibit() {
     const rng = new engine.Rng(seed)
     const draws: number[] = []
     try {
-      for (let i = 0; i < 3000; i++) draws.push(rng.sample(spec))
-      const snap = rng.snapshot()
-      const clone = engine.Rng.fromState(snap)
-      let forkA: number[] = []
-      let forkB: number[] = []
-      try {
-        forkA = [rng.float(0, 1), rng.float(0, 1), rng.float(0, 1)]
-        forkB = [clone.float(0, 1), clone.float(0, 1), clone.float(0, 1)]
-      } finally {
-        clone.close()
-      }
+      for (let i = 0; i < 2400; i++) draws.push(rng.sample(spec))
       const sorted = [...draws].sort((a, b) => a - b)
       const lo = sorted[Math.floor(sorted.length * 0.01)]!
       const hi = sorted[Math.floor(sorted.length * 0.99)]!
@@ -1052,12 +1097,8 @@ export function DistributionLabExhibit() {
       const mean = draws.reduce((acc, v) => acc + v, 0) / draws.length
       const p50 = sorted[Math.floor(sorted.length * 0.5)]!
       const p95 = sorted[Math.floor(sorted.length * 0.95)]!
-      const p99 = sorted[Math.floor(sorted.length * 0.99)]!
-      const snapHex = Array.from(snap.slice(0, 8))
-        .map((b) => b.toString(16).padStart(2, "0"))
-        .join("")
-      const forkMatch = forkA.every((v, i) => v === forkB[i])
-      return { bins, maxBin, lo, hi, mean, p50, p95, p99, snapBytes: snap.length, snapHex, forkA, forkMatch }
+      const previewSamples = draws.slice(0, 22).map((v) => Math.max(0.08, Math.min(1, (v - lo) / span)))
+      return { bins, maxBin, lo, hi, mean, p50, p95, previewSamples }
     } finally {
       rng.close()
     }
@@ -1067,7 +1108,7 @@ export function DistributionLabExhibit() {
     <div className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2.5">
         <ChipGroup
-          aria-label="Distribution preset"
+          aria-label="Game curve preset"
           size="xs"
           value={[kind]}
           onValueChange={(v) => v[0] && selectKind(v[0] as DistPresetId)}
@@ -1085,48 +1126,52 @@ export function DistributionLabExhibit() {
       </div>
 
       <div className="space-y-4 p-4">
+        {/* Visual procedural skyline preview when viewing Forest Tree Heights! */}
+        {kind === "logNormal" && stats ? (
+          <svg viewBox="0 0 440 76" className="h-20 w-full select-none rounded-md border border-border/70 bg-background/80" aria-label="Procedural forest heights sampled from LogNormal">
+            <line x1="0" y1="68" x2="440" y2="68" className="stroke-border" />
+            {stats.previewSamples.map((norm, i) => {
+              const x = 14 + i * 19.5
+              const h = 12 + norm * 52
+              return (
+                <g key={i} transform={`translate(${x}, 68)`}>
+                  <line x1="0" y1="0" x2="0" y2={-h * 0.35} stroke="#78583e" strokeWidth="2" />
+                  <polygon
+                    points={`0,${-h} ${-5 - norm * 4},${-h * 0.25} ${5 + norm * 4},${-h * 0.25}`}
+                    fill={norm > 0.72 ? "#4c8b5a" : "#376944"}
+                  />
+                </g>
+              )
+            })}
+          </svg>
+        ) : null}
+
         <div className="rounded-md border border-border/70 bg-background/70 p-3">
           {stats ? (
             <>
-              <svg viewBox="0 0 360 110" className="h-32 w-full select-none" aria-label="Distribution density histogram">
+              <svg viewBox="0 0 360 100" className="h-28 w-full select-none" aria-label="Distribution curve">
                 {stats.bins.map((count, i) => {
-                  const h = Math.max(2, (count / stats.maxBin) * 96)
-                  return (
-                    <rect
-                      key={i}
-                      x={i * 10 + 1}
-                      y={104 - h}
-                      width="8"
-                      height={h}
-                      rx="1.5"
-                      className="fill-primary/75"
-                    />
-                  )
+                  const h = Math.max(2, (count / stats.maxBin) * 86)
+                  return <rect key={i} x={i * 10 + 1} y={94 - h} width="8" height={h} rx="1.5" className="fill-primary/70" />
                 })}
-                {/* Smooth density polyline overlay */}
                 <polyline
                   fill="none"
                   className="stroke-primary"
                   strokeWidth="1.75"
-                  points={stats.bins
-                    .map((count, i) => `${i * 10 + 5},${(104 - (count / stats.maxBin) * 96).toFixed(1)}`)
-                    .join(" ")}
+                  points={stats.bins.map((count, i) => `${i * 10 + 5},${(94 - (count / stats.maxBin) * 86).toFixed(1)}`).join(" ")}
                 />
               </svg>
               <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px] text-muted-foreground tabular-nums">
-                <span>{stats.lo.toFixed(2)}</span>
+                <span>{preset.useCase}</span>
                 <span>
-                  mean <strong className="text-foreground">{stats.mean.toFixed(2)}</strong> · p50{" "}
-                  <strong className="text-foreground">{stats.p50.toFixed(2)}</strong> · p95{" "}
-                  <strong className="text-foreground">{stats.p95.toFixed(2)}</strong> · p99{" "}
-                  <strong className="text-foreground">{stats.p99.toFixed(2)}</strong>
+                  median <strong className="text-foreground">{stats.p50.toFixed(1)}</strong> · top 5%{" "}
+                  <strong className="text-foreground">{stats.p95.toFixed(1)}</strong>
                 </span>
-                <span>{stats.hi.toFixed(2)}</span>
               </div>
             </>
           ) : (
-            <div className="flex h-32 items-center justify-center font-mono text-xs text-muted-foreground">
-              Sampling 3,000 draws in WASM…
+            <div className="flex h-28 items-center justify-center font-mono text-xs text-muted-foreground">
+              Sampling…
             </div>
           )}
         </div>
@@ -1167,19 +1212,6 @@ export function DistributionLabExhibit() {
             </div>
           ) : null}
         </div>
-
-        {stats ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 font-mono text-[11px] text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <GitForkIcon className="size-3 text-primary" />
-              binary snapshot <code className="text-foreground">{stats.snapHex}…</code> ({stats.snapBytes}B)
-            </span>
-            <span className="tabular-nums">
-              fork replay: <strong className="text-success-text">{stats.forkMatch ? "byte-identical" : "drift"}</strong>{" "}
-              ({stats.forkA.map((v) => v.toFixed(3)).join(", ")})
-            </span>
-          </div>
-        ) : null}
       </div>
     </div>
   )
