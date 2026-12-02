@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { ArrowRightIcon } from "lucide-react"
+import { Card, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card"
+import { Button } from "@workspace/ui/components/sigil-button"
 import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/card"
-import { Button } from "@workspace/ui/components/button"
+  ArchitectureDiagram,
+  ExplainingAwayDiagram,
+  GraphModesDiagram,
+  StreamVsCounterDiagram,
+} from "@/components/concept-diagrams"
 
 export const Route = createFileRoute("/concepts")({
   component: ConceptsPage,
@@ -52,31 +53,64 @@ const PRIMITIVES = [
 
 function ConceptsPage() {
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-10 px-6 py-14">
-      <header className="space-y-3">
-        <h1 className="text-2xl font-medium tracking-tight">Seven primitives, one core</h1>
-        <p className="text-sm text-muted-foreground">
-          Every primitive in acausal obeys three invariants: reusable models never own hidden
-          random state, invalid parameters or exhausted budgets return explicit errors rather
-          than silent fallbacks, and all three language targets run the same Rust code.
+    <div className="mx-auto flex max-w-5xl flex-col gap-12 px-6 py-14">
+      <header className="max-w-3xl space-y-3">
+        <p className="font-mono text-2xs font-semibold uppercase tracking-[0.14em] text-primary">Architecture &amp; mental model</p>
+        <h1 className="text-3xl font-semibold tracking-tight">Seven primitives, one deterministic core</h1>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Every primitive in acausal obeys three invariants: reusable models never own hidden random state, invalid
+          parameters or exhausted budgets return explicit errors rather than silent fallbacks, and Rust, JS/WASM, and
+          Python run the exact same engine.
         </p>
       </header>
 
-      <div className="grid gap-3">
-        {PRIMITIVES.map((p) => (
-          <Card key={p.name}>
-            <CardHeader className="py-3.5">
-              <CardTitle className="font-mono text-sm text-primary">{p.name}</CardTitle>
-              <CardDescription className="text-xs leading-relaxed">{p.summary}</CardDescription>
-            </CardHeader>
-          </Card>
-        ))}
-      </div>
+      {/* Architecture diagram */}
+      <section className="space-y-3">
+        <h2 className="font-mono text-xs uppercase tracking-wider text-muted-foreground">1. Core &amp; language targets</h2>
+        <ArchitectureDiagram />
+      </section>
 
-      <section className="space-y-2 rounded-lg border border-border bg-card p-4">
-        <h2 className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
-          Built on acausal
+      {/* Interactive Rng vs Counter diagram */}
+      <section className="space-y-3">
+        <h2 className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+          2. Stateful streams vs. stateless coordinate hashing
         </h2>
+        <StreamVsCounterDiagram />
+      </section>
+
+      {/* Interactive Explaining Away DAG */}
+      <section className="space-y-3">
+        <h2 className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+          3. Exact variable elimination (Conditioning)
+        </h2>
+        <ExplainingAwayDiagram />
+      </section>
+
+      {/* Interactive Pairwise Graph */}
+      <section className="space-y-3">
+        <h2 className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+          4. Pairwise graph solving &amp; local cluster repair
+        </h2>
+        <GraphModesDiagram />
+      </section>
+
+      {/* Complete primitive map */}
+      <section className="space-y-3">
+        <h2 className="font-mono text-xs uppercase tracking-wider text-muted-foreground">5. All seven primitives</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {PRIMITIVES.map((p) => (
+            <Card key={p.name}>
+              <CardHeader className="py-3.5">
+                <CardTitle className="font-mono text-sm text-primary">{p.name}</CardTitle>
+                <CardDescription className="text-xs leading-relaxed">{p.summary}</CardDescription>
+              </CardHeader>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-2 rounded-xl border border-border bg-card p-5">
+        <h2 className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Built on acausal</h2>
         <p className="text-sm text-muted-foreground">
           <a
             href="https://tessera.nightwork.dev"
@@ -84,7 +118,7 @@ function ConceptsPage() {
           >
             Tessera
           </a>{" "}
-          builds tile layouts on square, hex, Voronoi, and blended lattices directly on top of
+          builds tile layouts on square, hex, Voronoi, blended, and coursed masonry lattices directly on top of
           acausal&apos;s <code className="font-mono text-foreground">Counter</code>,{" "}
           <code className="font-mono text-foreground">Network</code>, and{" "}
           <code className="font-mono text-foreground">PairStats</code>.
@@ -92,11 +126,11 @@ function ConceptsPage() {
       </section>
 
       <div className="flex items-center justify-between border-t border-border pt-6">
-        <Button variant="outline" size="sm" render={<Link to="/guide" />}>
-          API reference
+        <Button variant="outline" size="sm" nativeButton={false} render={<Link to="/guide" />}>
+          Interactive API reference
           <ArrowRightIcon className="size-3" />
         </Button>
-        <Button size="sm" render={<Link to="/playground" />}>
+        <Button size="sm" nativeButton={false} render={<Link to="/playground" />}>
           Open workbench
           <ArrowRightIcon className="size-3" />
         </Button>
