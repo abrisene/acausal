@@ -1,0 +1,59 @@
+# Build the Python wheels for every platform and keep them as artifacts. It publishes nothing.
+name: Wheels
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    strategy:
+      matrix:
+        include:
+          - { runner: ubuntu-latest, image: quay.io/pypa/manylinux_2_28_x86_64 }
+          - { runner: ubuntu-24.04-arm, image: quay.io/pypa/manylinux_2_28_aarch64 }
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - run: python3.12 scripts/build-rust-bindings.py
+      - run: python3.12 -m pip wheel --no-deps -w dist bindings/python
+      # PyPI accepts only manylinux tags for Linux.
+      - run: auditwheel repair -w wheelhouse dist/*.whl
+      - run: |
+          python3.12 -m pip install wheelhouse/*.whl
+          cd /tmp && python3.12 -c "import acausal; r = acausal.Rng(42); print(r.int(1, 6))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-linux-${{ runner.arch }}
+          path: wheelhouse/*.whl
+
+  desktop:
+    strategy:
+      matrix:
+        runner: [macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/build-rust-bindings.py
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '11.0'
+      - run: python -m pip wheel --no-deps -w dist bindings/python
+      - run: python -m pip install --no-index --find-links dist --pre acausal
+      - run: python -c "import acausal; r = acausal.Rng(42); print(r.int(1, 6))"
+        working-directory: ${{ runner.temp }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.runner }}
+          path: dist/*.whl

@@ -17,12 +17,19 @@ env = os.environ.copy()
 existing = env.get("RUSTFLAGS", "").strip()
 env["RUSTFLAGS"] = f"{existing} {remap}".strip()
 
-base_cmd = ["cargo", "build", "--release"]
+# `--config` arguments pass through to cargo.
+base_cmd = ["cargo", "rustc", "--lib", "--release", *[a for a in sys.argv[1:] if a != "--offline"]]
 if offline:
     base_cmd.append("--offline")
 
-subprocess.run(base_cmd, cwd=root, env=env, check=True)
-subprocess.run([*base_cmd, "--target", "wasm32-unknown-unknown"], cwd=root, env=env, check=True)
+# On macOS a library records the path it was built at unless it is given a name.
+name = ["--", "-C", "link-arg=-Wl,-install_name,@rpath/libacausal.dylib"] if sys.platform == "darwin" else []
+builds = [
+    subprocess.Popen([*base_cmd, *name], cwd=root, env=env),
+    subprocess.Popen([*base_cmd, "--target", "wasm32-unknown-unknown"], cwd=root, env=env),
+]
+if any([build.wait() for build in builds]):
+    sys.exit("a build failed")
 
 target = Path(os.environ.get("CARGO_TARGET_DIR", root / "target"))
 if not target.is_absolute():
