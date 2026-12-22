@@ -55,7 +55,7 @@ export function SiteNav() {
           pin-derive
         </a>
         <a
-          href="https://github.com/nightwork-dev/acausal"
+          href="https://github.com/abrisene/acausal"
           target="_blank"
           rel="noreferrer"
           className={cn(linkBase, "hidden text-muted-foreground sm:inline-block")}

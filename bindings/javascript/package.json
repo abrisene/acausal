@@ -1,18 +1,18 @@
 {
   "name": "acausal",
-  "version": "4.0.0-alpha.2",
+  "version": "4.0.0-alpha.3",
   "description": "Rust-backed seeded RNG, weighted choices, Markov models, finite conditioning, counter hashing, and pairwise graph networks",
   "type": "module",
   "license": "Apache-2.0",
   "author": "Nightwork",
-  "homepage": "https://acausal.nightwork.dev",
+  "homepage": "https://github.com/abrisene/acausal#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nightwork-dev/acausal.git",
+    "url": "git+https://github.com/abrisene/acausal.git",
     "directory": "bindings/javascript"
   },
   "bugs": {
-    "url": "https://github.com/nightwork-dev/acausal/issues"
+    "url": "https://github.com/abrisene/acausal/issues"
   },
   "keywords": [
     "random",

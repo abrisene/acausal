@@ -1,5 +1,34 @@
 # Change Log
 
+One version covers the Rust crate, the npm package and the Python package. Python writes `4.0.0-alpha.3` as `4.0.0a3`.
+
+## 4.0.0-alpha.3 (unreleased)
+
+The first public release of version 4: a new Rust core with a WebAssembly binding for JavaScript and a native binding for Python. It replaces the TypeScript implementation of 1.x to 3.x. The npm README lists what changed for 2.x and 3.x code. Versions `4.0.0-alpha.1` and `4.0.0-alpha.2` were never published.
+
+### Breaking changes for npm users of 2.x and 3.x
+
+* The API is new: `Rng`, `Weighted`, `Markov` and `Model` replace `Random`, `RandomSampler`, `Distribution`, `MarkovChain` and their immutable, batch and multi-dimensional variants.
+* The package is an ES module only, and `await init()` must run first.
+* Data written by `serialize()` in 2.x or 3.x does not load.
+* `analyze()`, `MultiDimMarkovChain` and the re-exported number helpers have no replacement.
+* The five `@acausal/*` packages of the 3.0 alpha are part of `acausal` again.
+
+### Added
+
+* `Rng`: the MT19937 stream with 14 numeric distributions and exact snapshots. The same seed gives the same integers as 2.x, and the same integers, floats and booleans as 3.0.0-alpha.3.
+* `Weighted`: raw weights with exclusions, and draws with or without replacement.
+* `Markov`: sequence models of any order, with scoring, statistics and five ways to blend.
+* `Model`: exact conditional probability over finite variables, with hard constraints and work limits.
+* `Counter`, `Network` and `PairStats`: a hash that does not depend on call order, graph labelling by sampling, search and local repair, and neighbour statistics learned from examples.
+
+### Fixed since the unpublished alpha.2
+
+* A model compiled with its own limits uses them for `posterior` and `sample` when the call gives none.
+* The logistic distribution no longer fails when the random draw falls on its upper end.
+* `Weighted` refuses a weight that would make the total infinite.
+* JavaScript: any iterable of pairs is accepted where a list was, partial `Limits` type-check, and `init` takes a URL.
+
 <a name="3.0.0"></a>
 # [3.0.0](https://github.com/abrisene/acausal/compare/v3.0.0...v2.0.1) (2025-11-08)
 

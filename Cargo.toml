@@ -1,13 +1,12 @@
 [package]
 name = "acausal"
-version = "4.0.0-alpha.2"
+version = "4.0.0-alpha.3"
 edition = "2024"
 rust-version = "1.88"
 license = "Apache-2.0"
 description = "Seeded RNG, weighted choices, Markov models, finite conditioning, stateless counter hashing, and pairwise graph networks"
-homepage = "https://acausal.nightwork.dev"
 documentation = "https://docs.rs/acausal"
-repository = "https://github.com/nightwork-dev/acausal"
+repository = "https://github.com/abrisene/acausal"
 readme = "rust/README.md"
 keywords = ["random", "markov", "conditioning", "procedural-generation", "wfc"]
 categories = ["algorithms", "game-development", "mathematics", "simulation"]

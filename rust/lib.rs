@@ -1,4 +1,4 @@
-//! Reusable models draw through a caller-owned random stream.
+#![doc = include_str!("README.md")]
 
 mod bridge;
 mod conditioning;

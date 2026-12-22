@@ -246,7 +246,7 @@ function GuidePage() {
         <div className="flex items-center gap-2">
           <h1 className="text-3xl font-semibold tracking-tight">Interactive API reference</h1>
           <Badge variant="outline" className="font-mono text-xs">
-            v4.0.0-alpha.2
+            v4.0.0-alpha.3
           </Badge>
         </div>
         <p className="text-sm leading-relaxed text-muted-foreground">

@@ -1,10 +1,8 @@
 # acausal
 
-[![docs](https://img.shields.io/badge/docs-acausal.nightwork.dev-5ba8c4)](https://acausal.nightwork.dev) ![license](https://img.shields.io/badge/license-Apache--2.0-blue) ![core](https://img.shields.io/badge/core-Rust%20%2B%20wasm-dea584) ![bindings](https://img.shields.io/badge/bindings-JS%20%C2%B7%20Rust%20%C2%B7%20Python-3178c6)
+![license](https://img.shields.io/badge/license-Apache--2.0-blue) ![core](https://img.shields.io/badge/core-Rust%20%2B%20wasm-dea584) ![bindings](https://img.shields.io/badge/bindings-JS%20%C2%B7%20Rust%20%C2%B7%20Python-3178c6)
 
 Seeded procedural generation, weighted choices, Markov sequence models, exact finite conditioning, stateless counter hashing, and pairwise graph networks — powered by one dependency-free Rust core across **Rust**, **JavaScript/TypeScript (WebAssembly)**, and **Python**.
-
-Interactive docs and live WebAssembly workbench: **[acausal.nightwork.dev](https://acausal.nightwork.dev)**.
 
 ## Primitives
 
@@ -26,6 +24,8 @@ npm install acausal@alpha    # Node 18+ or any browser (WASM included)
 pip install --pre acausal    # Python 3.11+
 ```
 
+Version 4 is an alpha. The API can still change between alpha releases, so pin the exact version. On npm, `latest` is still 2.0.3; see [moving from 2.x or 3.x](bindings/javascript/README.md#moving-from-2x-or-3x).
+
 ## Quick start
 
 ### JavaScript / TypeScript
@@ -35,15 +35,17 @@ import { init, Rng, Weighted, Markov } from 'acausal';
 
 await init();
 
-using rng = new Rng(42);
-using loot = new Weighted({ common: 60, uncommon: 25, rare: 12, legendary: 3 });
+const rng = new Rng(42);
+const loot = new Weighted({ common: 60, uncommon: 25, rare: 12, legendary: 3 });
 const drop = loot.draw(rng);
 const hand = loot.drawMany(rng, 3, { replacement: false, exclude: ['legendary'] });
 
-using names = new Markov(2);
+const names = new Markov(2);
 names.learn([['a', 'l', 'i', 'c', 'e'], ['a', 'l', 'i', 'n', 'a'], ['e', 'l', 'e', 'n', 'a']]);
 const generated = names.generate(rng, { min: 4, max: 8, maxAttempts: 20 }).join('');
 ```
+
+Each object holds memory inside the WebAssembly module. Call `close()` when you are done with it, or declare it with `using` on Node 24 and later.
 
 ### Rust
 
@@ -76,7 +78,7 @@ with Rng(42) as rng, Markov(2) as names:
 
 ## Documentation
 
-- [Interactive docs & playground](https://acausal.nightwork.dev)
+- [Moving from npm 2.x or 3.x](bindings/javascript/README.md#moving-from-2x-or-3x)
 - [Rust API guide](rust/README.md)
 - [JavaScript/TypeScript binding](bindings/javascript/README.md)
 - [Python binding](bindings/python/README.md)

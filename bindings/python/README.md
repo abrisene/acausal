@@ -1,6 +1,18 @@
-# acausal 4
+# acausal
 
-The Python binding calls the Rust native library through ctypes. It has no runtime package dependencies and requires Python 3.11 or later.
+Seeded random numbers, weighted choices, Markov chains, exact conditional probability and graph networks for Python. The engine is a Rust core that Python calls through `ctypes`. The package has no runtime dependencies.
+
+> **Version 4 is an alpha.** The API can change between alpha releases, so pin the exact version.
+
+## Install
+
+```sh
+pip install --pre acausal
+```
+
+It needs Python 3.11 or later. Each wheel holds a native library for one platform. On a platform without a wheel, build the library from source and set `ACAUSAL_LIBRARY` to its absolute path.
+
+## Quick start
 
 ```python
 from acausal import Rng, Weighted
@@ -10,13 +22,13 @@ with Rng(42) as rng, Weighted({"common": 60, "rare": 12}) as rewards:
     print(rewards.probabilities())
 ```
 
-Each wheel includes a native library for its platform. To use a separately built library, set `ACAUSAL_LIBRARY` to its absolute path.
+`Rng` owns the random state. `Weighted`, `Markov` and `Model` take it as an argument when they draw. Use `with` or `close()` to release native memory.
 
-`Rng` owns random state. `Weighted`, `Markov`, and `Model` receive it explicitly. Use context managers or `close()` to release native handles.
+`rng.snapshot()` returns versioned bytes and `Rng.from_state(bytes)` resumes the exact stream. Models have their own snapshots, separate from the random state.
 
-`rng.snapshot()` returns versioned bytes. `Rng.from_state(bytes)` resumes directly. Models expose their own snapshots independently of random state.
+`rng.sample({"type": "normal", "mean": 170, "stddev": 7})` draws from one of 14 numeric distributions.
 
-Numeric distributions use `rng.sample({"type": "normal", "mean": 170, "stddev": 7})` and the other declared distribution descriptions.
+## Markov chains and conditional probability
 
 ```python
 from acausal import Rng, Markov, Model
@@ -36,6 +48,10 @@ with Rng(42) as rng, Model(description) as model:
     print(model.sample(rng, {"weather": "rain"}))
 ```
 
-Conditioning supports evidence on any variable. Work-limit exhaustion and empty support are explicit errors. String values support Unicode.
+Answers are exact. When a question needs more work than its limits allow, the call raises an error instead of returning an estimate. Evidence can fix any variable.
 
-The old JavaScript class families are not reproduced. Bulk learning is an ordinary model operation, and model cloning is separate from random-stream cloning.
+The same seed and calls give the same results as the Rust crate `acausal` and the npm package `acausal` at the same version.
+
+## License
+
+Apache-2.0

@@ -1,4 +1,4 @@
-# Internal binding protocol, ABI 1
+# Internal binding protocol, ABI 2
 
 Rust owns every algorithm. Both host bindings use the private `rust/bridge.rs` transport.
 

@@ -100,7 +100,7 @@ function HomePage() {
                 <ChipGroupItem value="rust">Rust</ChipGroupItem>
                 <ChipGroupItem value="python">Python</ChipGroupItem>
               </ChipGroup>
-              <span className="font-mono text-[11px] text-muted-foreground">v4.0.0-alpha.2</span>
+              <span className="font-mono text-[11px] text-muted-foreground">v4.0.0-alpha.3</span>
             </div>
             <CommandLine command={INSTALL_CMD[lang]} />
             <div className="flex flex-wrap items-center gap-2.5">

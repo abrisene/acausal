@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "acausal"
-version = "4.0.0a2"
+version = "4.0.0a3"
 description = "Rust-backed seeded RNG, weighted choices, Markov models, finite conditioning, counter hashing, and pairwise graph networks"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -25,10 +25,9 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://acausal.nightwork.dev"
-Documentation = "https://acausal.nightwork.dev/guide"
-Repository = "https://github.com/nightwork-dev/acausal"
-Issues = "https://github.com/nightwork-dev/acausal/issues"
+Homepage = "https://github.com/abrisene/acausal"
+Repository = "https://github.com/abrisene/acausal"
+Issues = "https://github.com/abrisene/acausal/issues"
 
 [tool.setuptools]
 include-package-data = true

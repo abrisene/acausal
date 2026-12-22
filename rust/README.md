@@ -2,7 +2,11 @@
 
 A dependency-free Rust core for seeded generation, weighted choices, Markov models, finite conditioning, stateless counter hashing, and pairwise graph networks.
 
-Interactive docs and live WebAssembly workbench: [acausal.nightwork.dev](https://acausal.nightwork.dev).
+```sh
+cargo add acausal
+```
+
+Version 4 is an alpha. The API can change between alpha releases, so pin the exact version, for example `acausal = "=4.0.0-alpha.3"`. The same core runs in the npm and PyPI packages named `acausal`.
 
 Models hold reusable data. A caller-owned `Rng` supplies every draw.
 
@@ -11,14 +15,16 @@ Models hold reusable data. A caller-owned `Rng` supplies every draw.
 ```rust
 use acausal::{Rng, Weighted, Replacement};
 
-let mut rng = Rng::seeded(42);
-let rewards = Weighted::new([
-    ("common", 60.0), ("uncommon", 25.0),
-    ("rare", 12.0), ("legendary", 3.0),
-])?;
-let reward = rewards.draw(&mut rng)?;
-let distinct = rewards.draw_many(&mut rng, 3, Replacement::Without, &["legendary"])?;
-# Ok::<(), acausal::Error>(())
+fn main() -> Result<(), acausal::Error> {
+    let mut rng = Rng::seeded(42);
+    let rewards = Weighted::new([
+        ("common", 60.0), ("uncommon", 25.0),
+        ("rare", 12.0), ("legendary", 3.0),
+    ])?;
+    let reward = rewards.draw(&mut rng)?;
+    let distinct = rewards.draw_many(&mut rng, 3, Replacement::Without, &["legendary"])?;
+    Ok(())
+}
 ```
 
 Weights stay raw. `probabilities()` derives their normalized values. Exclusions affect the current draw and preserve the stored table.
@@ -30,13 +36,15 @@ Empty support and impossible distinct counts return errors before consuming rand
 ```rust
 use acausal::{Rng, Markov, GenerateOptions};
 
-let mut names = Markov::new(2)?;
-names.learn([vec!["a", "l", "i", "c", "e"], vec!["a", "l", "i", "n", "a"]])?;
-let mut rng = Rng::seeded(42);
-let name = names.generate(&mut rng, GenerateOptions {
-    min: 4, max: 8, max_attempts: 20, ..Default::default()
-})?;
-# Ok::<(), acausal::Error>(())
+fn main() -> Result<(), acausal::Error> {
+    let mut names = Markov::new(2)?;
+    names.learn([vec!["a", "l", "i", "c", "e"], vec!["a", "l", "i", "n", "a"]])?;
+    let mut rng = Rng::seeded(42);
+    let name = names.generate(&mut rng, GenerateOptions {
+        min: 4, max: 8, max_attempts: 20, ..Default::default()
+    })?;
+    Ok(())
+}
 ```
 
 `learn` accepts a collection through one insertion path. `add_transition` handles authored weighted graphs. Explicit cloning replaces batch and immutable-class variants.
@@ -55,7 +63,7 @@ Evidence can fix root or non-root variables. A fixed target returns a point dist
 
 Each `Constraint::Allowed` contains alternative patterns. Separate constraints combine by conjunction. `Constraint::Forbidden` excludes a matching pattern.
 
-The full working example uses the existing acausal corpus and soldier conditioning model:
+A full example ships in the repository. From a clone, run:
 
 ```sh
 cargo run --example decision_loop
@@ -88,21 +96,23 @@ Selected legacy primitive fixtures match values and draw counts exactly. This do
 ```rust
 use acausal::{Budget, Counter, Edge, Network, Outcome, PairTable, Schedule};
 
-let differ = PairTable::new(2, vec![0, 1, 1, 0])?;           // neighbours must differ
-let edges = vec![
-    vec![Edge { to: 1, relation: 0 }],
-    vec![Edge { to: 0, relation: 0 }, Edge { to: 2, relation: 0 }],
-    vec![Edge { to: 1, relation: 0 }],
-];
-let unary = vec![vec![(0, 1), (1, 1)]; 3];
-let net = Network::new(2, edges, vec![differ], unary)?;
+fn main() -> Result<(), acausal::Error> {
+    let differ = PairTable::new(2, vec![0, 1, 1, 0])?;           // neighbours must differ
+    let edges = vec![
+        vec![Edge { to: 1, relation: 0 }],
+        vec![Edge { to: 0, relation: 0 }, Edge { to: 2, relation: 0 }],
+        vec![Edge { to: 1, relation: 0 }],
+    ];
+    let unary = vec![vec![(0, 1), (1, 1)]; 3];
+    let net = Network::new(2, edges, vec![differ], unary)?;
 
-let sampled = net.sample(&Counter::new(7), Schedule { gibbs: 6, icm: 2 })?;
-match net.solve(&Counter::new(7), Budget { max_decisions: 1000, max_backtracks: 100 }) {
-    Outcome::Solved { labels, .. } => println!("{labels:?}"),
-    Outcome::Refused { reason, .. } => println!("refused: {}", reason.name()),
+    let sampled = net.sample(&Counter::new(7), Schedule { gibbs: 6, icm: 2 })?;
+    match net.solve(&Counter::new(7), Budget { max_decisions: 1000, max_backtracks: 100 }) {
+        Outcome::Solved { labels, .. } => println!("{labels:?}"),
+        Outcome::Refused { reason, .. } => println!("refused: {}", reason.name()),
+    }
+    Ok(())
 }
-# Ok::<(), acausal::Error>(())
 ```
 
 `sample` runs a graph-colouring Gibbs sweep then greedy sweeps: nodes of one colour share no edge, so they update in any order with the same result. `solve` treats a pair weight of zero as forbidden, keeps arc consistency and backtracks within a budget. It returns a refusal with a reason (`unsatisfiable`, `backtrack-limit`, `decision-limit`) rather than hanging.
@@ -110,17 +120,20 @@ match net.solve(&Counter::new(7), Budget { max_decisions: 1000, max_backtracks: 
 A sample can leave a node stuck on a label that conflicts with a neighbour. `repair` mends those violations locally instead of solving the whole network again. It takes the lowest violating node's cluster of conflicts, frees every node within a radius of it (following the edges that can forbid something), pins the nodes just outside to their labels and solves that region; a pinned node that is itself in a violation is freed with it, and a region the search runs dry in grows past the node it ran dry at. The radius grows up to `max_radius` until the region solves, and every node outside the solved regions keeps its label (nodes can change a little beyond `max_radius` hops when closure or growth frees more):
 
 ```rust
-use acausal::{Counter, RepairBudget, RepairOutcome, Schedule};
+use acausal::{Counter, Network, RepairBudget, RepairOutcome, Schedule};
 
-let mut labels = net.sample(&Counter::new(7), Schedule { gibbs: 6, icm: 2 })?;
-if net.violations(&labels)? > 0 {
-    let budget = RepairBudget { max_radius: 4, max_decisions: 100_000, max_backtracks: 1_000, max_rounds: 10_000 };
-    match net.repair(&labels, &Counter::new(7), budget)? {
-        RepairOutcome::Repaired { labels: mended, .. } => labels = mended,
-        RepairOutcome::Refused { reason, node, remaining, .. } => {
-            println!("{}: {remaining} conflicts left near node {node}", reason.name())
+fn sample_and_mend(net: &Network) -> Result<Vec<u32>, acausal::Error> {
+    let mut labels = net.sample(&Counter::new(7), Schedule { gibbs: 6, icm: 2 })?;
+    if net.violations(&labels)? > 0 {
+        let budget = RepairBudget { max_radius: 4, max_decisions: 100_000, max_backtracks: 1_000, max_rounds: 10_000 };
+        match net.repair(&labels, &Counter::new(7), budget)? {
+            RepairOutcome::Repaired { labels: mended, .. } => labels = mended,
+            RepairOutcome::Refused { reason, node, remaining, .. } => {
+                println!("{}: {remaining} conflicts left near node {node}", reason.name())
+            }
         }
     }
+    Ok(labels)
 }
 ```
 
@@ -128,35 +141,10 @@ A refusal is `unrepairable` (no region up to `max_radius` could be solved around
 
 `PairStats` learns pair statistics from labelled example graphs. It keeps counts in an order-1 `Markov` model per relation and a `Weighted` table of label frequencies, and `table(relation)` turns them into integer lift weights a `Network` can read. The exact arithmetic of all of this is in `docs/specs/network.md`; `fixtures/graph.json` holds the golden cases, replayed by `tests/graph_replay.rs` and by both smoke programs.
 
-## Bindings
+## Other languages
 
-TypeScript/JavaScript uses the same core compiled to wasm. Python uses the native shared library through ctypes. Both are dependency-free at runtime.
+The npm package `acausal` runs this core as WebAssembly, and the PyPI package `acausal` calls it as a native library. Rust models are generic over the value type; the two bindings use strings.
 
-Build both local artifacts:
+## License
 
-```sh
-python3 scripts/build-rust-bindings.py
-```
-
-The host packages live in `bindings/javascript` and `bindings/python`. Their private transport delegates algorithms to Rust.
-
-Rust models support generic keyed values. The JS and Python bindings operate over UTF-8 string values for `Weighted`, `Markov`, and `Model`.
-
-## Verification
-
-```sh
-cargo test
-cargo clippy --all-targets -- -D warnings
-cargo fmt --check
-node scripts/smoke-bindings.mjs
-PYTHONPATH=bindings/python python3 scripts/smoke-bindings.py
-```
-
-The smoke programs exercise Rust-backed selection, state restoration, generation, conditioning, Unicode, graph networks, and resource cleanup.
-
-## Migration from v2 / v3
-
-- Use `Rng` in place of `Random` / `RandomSampler`. Pass it to models explicitly instead of embedding seed state in model constructors.
-- Use `Weighted` in place of `Distribution` and `ImmutableDistribution`. Keep raw weights, inspect probabilities, and clone explicitly when branching.
-- Use `Markov` in place of the mutable/immutable/batch class family. Bulk input and weighted transitions are ordinary operations.
-- Use `Model` for exact finite conditioning.
+Apache-2.0
