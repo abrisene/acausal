@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from setuptools import setup
+from setuptools import Distribution, setup
 from wheel.bdist_wheel import bdist_wheel as _bdist_wheel
 
 
@@ -113,4 +113,11 @@ class PlatformWheel(_bdist_wheel):
         return ("py3", "none", self.plat_name.lower().replace("-", "_").replace(".", "_"))
 
 
-setup(cmdclass={"bdist_wheel": PlatformWheel})
+class BinaryDistribution(Distribution):
+    """Install into platlib: auditwheel refuses a shared library under purelib."""
+
+    def has_ext_modules(self) -> bool:
+        return True
+
+
+setup(cmdclass={"bdist_wheel": PlatformWheel}, distclass=BinaryDistribution)
