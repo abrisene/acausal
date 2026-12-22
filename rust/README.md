@@ -8,6 +8,8 @@ cargo add acausal
 
 Version 4 is an alpha. The API can change between alpha releases, so pin the exact version, for example `acausal = "=4.0.0-alpha.3"`. The same core runs in the npm and PyPI packages named `acausal`.
 
+The same seed and calls give the same integers, `float` values, booleans, weighted picks and network results in Rust, JavaScript and Python. A result that needs a logarithm, a power or a cosine can differ in its last digits, because each platform has its own math library. Examples are `normal` and `gamma` draws and posterior probabilities. Compare those with a small tolerance.
+
 Models hold reusable data. A caller-owned `Rng` supplies every draw.
 
 ## Weighted choices

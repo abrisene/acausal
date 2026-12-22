@@ -86,6 +86,10 @@ Answers are exact. When a question needs more work than its limits allow, the ca
 
 `networkSolve`, `networkSample`, `networkRepair` and `PairStats` label the nodes of a graph so that neighbours fit together, which is the core of tile and level generation. Every draw is a hash of the seed and a key, so the result does not depend on call order.
 
+## The same results in every language
+
+The same seed and calls give the same integers, `float` values, booleans, weighted picks and network results in Rust, JavaScript and Python. A result that needs a logarithm, a power or a cosine can differ in its last digits, because each platform has its own math library. Examples are `normal` and `gamma` draws and posterior probabilities. Compare those with a small tolerance.
+
 ## Moving from 2.x or 3.x
 
 Version 4 replaces the API. Code written for 2.x or 3.x does not run on it unchanged, and `acausal@2.0.3` stays on npm.

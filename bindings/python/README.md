@@ -50,7 +50,7 @@ with Rng(42) as rng, Model(description) as model:
 
 Answers are exact. When a question needs more work than its limits allow, the call raises an error instead of returning an estimate. Evidence can fix any variable.
 
-The same seed and calls give the same results as the Rust crate `acausal` and the npm package `acausal` at the same version.
+This package, the Rust crate `acausal` and the npm package `acausal` share one core. The same seed and calls give the same integers, `float` values, booleans, weighted picks and network results in Rust, JavaScript and Python. A result that needs a logarithm, a power or a cosine can differ in its last digits, because each platform has its own math library. Examples are `normal` and `gamma` draws and posterior probabilities. Compare those with a small tolerance.
 
 ## License
 
