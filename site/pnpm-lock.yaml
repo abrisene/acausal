@@ -42,8 +42,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/ui
       acausal:
-        specifier: file:../../../bindings/javascript
-        version: file:../bindings/javascript
+        specifier: 4.0.0-alpha.3
+        version: 4.0.0-alpha.3
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -976,8 +976,8 @@ packages:
   '@vitest/spy@5.0.5':
     resolution: {integrity: sha512-lwJRExuH417257Q5wv9QYugN9IMJkoxcrKrYxGPQkBzl7wlNpTUxD/5yNX4ESKVUIShKPgkGchYPFMWOOk0wzw==}
 
-  acausal@file:../bindings/javascript:
-    resolution: {directory: ../bindings/javascript, type: directory}
+  acausal@4.0.0-alpha.3:
+    resolution: {integrity: sha512-5NoYrBuCoMWDk5/ZhzYY0fhT09Y59kmZN+AzLYmLB5WU+kFkXdITngT90GIF7obdNd/k6HtDDhRHmufcuZtv2Q==}
     engines: {node: '>=18'}
 
   ajv-formats@2.1.1:
@@ -3028,7 +3028,7 @@ snapshots:
 
   '@vitest/spy@5.0.5': {}
 
-  acausal@file:../bindings/javascript: {}
+  acausal@4.0.0-alpha.3: {}
 
   ajv-formats@2.1.1:
     dependencies:
